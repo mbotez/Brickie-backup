@@ -1,7 +1,5 @@
 {
   "name": "Brickie MVP",
   "description": "A web-only marketplace connecting homeowners with tradespeople, featuring end-to-end job management, simulated payments, and basic financial tools.",
-  "requestFramePermissions": [
-    "camera"
-  ]
+  "requestFramePermissions": []
 }
