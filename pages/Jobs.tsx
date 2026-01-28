@@ -336,8 +336,8 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       
       // If tradesperson and "showAll" is NOT selected, filter by expertise
       if (currentUser?.role === UserRole.TRADESPERSON && !showAllJobs) {
-        const categoryMatches = j.category.toLowerCase() === currentUser.tradeType?.toLowerCase();
-        const skillMatches = currentUser.skills?.some(s => s.toLowerCase() === j.category.toLowerCase());
+        const categoryMatches = j.category.toLowerCase().trim() === currentUser.tradeType?.toLowerCase().trim();
+        const skillMatches = currentUser.skills?.some(s => s.toLowerCase().trim() === j.category.toLowerCase().trim());
         return categoryMatches || skillMatches;
       }
       return true;
@@ -352,7 +352,10 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       <div className="max-w-4xl mx-auto text-center py-40 animate-fade-in">
         <h2 className="text-5xl font-display font-black text-stone-900 uppercase tracking-tighter mb-8">My Project Board</h2>
         <p className="text-xl text-stone-500 mb-12 font-medium italic">Log in to view your projects and manage active quotes.</p>
-        <button onClick={() => navigate('/')} className="bg-salmon text-white px-12 py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:scale-105 transition-transform">
+        <button 
+          onClick={() => navigate('/', { state: { triggerLogin: true } })} 
+          className="bg-salmon text-white px-12 py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:scale-105 transition-transform"
+        >
           Log in to see your projects
         </button>
       </div>

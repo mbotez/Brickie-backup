@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { User, UserRole } from '../types';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
@@ -29,6 +29,19 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
 
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Handle triggered login from other pages
+  useEffect(() => {
+    if (location.state?.triggerLogin) {
+      setIsLoginOpen(true);
+      // Clean up state to prevent modal re-opening on back/refresh
+      window.history.replaceState({}, document.title);
+    }
+    if (location.state?.triggerSignup) {
+      setIsSignupOpen(true);
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
 
   const isActive = (path: string) => location.pathname === path 
     ? "bg-white text-stone-900 shadow-sm font-bold" 
