@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
+    <title>Brickie - UK Trade Marketplace</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Outfit"', 'sans-serif'],
+              display: ['"Outfit"', 'sans-serif'],
+            },
+            boxShadow: {
+              'brickie': '0 30px 100px -10px rgba(0, 0, 0, 0.12), 0 15px 40px -20px rgba(0, 0, 0, 0.15)',
+            },
+            colors: {
+              salmon: {
+                DEFAULT: '#E9967A',
+                50: '#fff5f4',
+                100: '#ffece9',
+                200: '#ffd2cc',
+                300: '#ffb8ae',
+                400: '#ff9d91',
+                500: '#E9967A',
+                600: '#d1866d',
+                700: '#b97761',
+                800: '#a16854',
+                900: '#895948',
+              },
+              cream: {
+                50: '#FDFCF0',
+                100: '#FAF9F6',
+                200: '#F5F5F0',
+                300: '#E7E5E4',
+              },
+              stone: {
+                950: '#1C1917',
+              }
+            },
+            animation: {
+              'splash': 'splash 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+              'float': 'float 8s ease-in-out infinite',
+            },
+            keyframes: {
+              splash: {
+                '0%': { transform: 'scale(0) rotate(-10deg)', opacity: '0' },
+                '100%': { transform: 'scale(1) rotate(0deg)', opacity: '0.4' },
+              },
+              float: {
+                '0%, 100%': { transform: 'translateY(0)' },
+                '50%': { transform: 'translateY(-15px)' },
+              }
+            }
+          }
+        }
+      }
+    </script>
+  <script type="importmap">
+{
+  "imports": {
+    "react-router-dom": "https://aistudiocdn.com/react-router-dom@^7.10.1",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.31.0",
+    "@supabase/supabase-js": "https://aistudiocdn.com/@supabase/supabase-js@^2.48.1",
+    "react/": "https://aistudiocdn.com/react@^19.2.1/",
+    "react": "https://aistudiocdn.com/react@^19.2.1",
+    "recharts": "https://aistudiocdn.com/recharts@^3.5.1",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/"
+  }
+}
+</script>
+<style>
+  body {
+    background-color: #FDFCF0;
+    color: #44403c;
+  }
+  #root {
+    background-color: #FAF9F6;
+    min-height: 100vh;
+  }
+  .input-cream {
+    background-color: #FAF9F6 !important;
+    border: 1px solid #E7E5E4 !important;
+    border-radius: 1rem !important;
+    font-weight: 500 !important;
+  }
+  .input-cream:focus {
+    border-color: #E9967A !important;
+    background-color: #fff !important;
+  }
+  .btn-salmon {
+    background-color: #E9967A;
+    color: white;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 0.5rem;
+    padding: 0.875rem 1.75rem;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .btn-salmon:hover {
+    background-color: #d1866d;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 20px -5px rgba(233, 150, 122, 0.3);
+  }
+  
+  .splash-blob {
+    position: absolute;
+    filter: blur(50px);
+    border-radius: 50%;
+    z-index: 5;
+    pointer-events: none;
+    opacity: 0.3;
+  }
+</style>
+</head>
+  <body class="selection:bg-salmon-100 selection:text-salmon-900">
+    <div id="root"></div>
+  </body>
+</html>

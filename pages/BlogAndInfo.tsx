@@ -1,0 +1,150 @@
+
+import React from 'react';
+
+const GUIDES = [
+  {
+    title: 'Painting your home - tips and cost',
+    excerpt: 'Transform your space with a fresh coat of paint. Learn about current market rates and professional finishing techniques.',
+    readTime: '6 min read',
+    image: '🎨'
+  },
+  {
+    title: 'Flooring cost guide',
+    excerpt: 'From hardwood to luxury vinyl, explore the costs and durability of various flooring options for your London property.',
+    readTime: '8 min read',
+    image: '🪵'
+  },
+  {
+    title: 'How to find a good tradesperson',
+    excerpt: 'Expert advice on vetting professionals, reading quotes, and ensuring a smooth renovation experience from start to finish.',
+    readTime: '5 min read',
+    image: '👷'
+  }
+];
+
+const BLOG_POSTS = [
+  {
+    title: '5 Victorian House Restoration Secrets',
+    date: 'Mar 12, 2025',
+    category: 'Restoration',
+    excerpt: 'Preserving heritage while modernizing comforts is an art. Discover how to treat period features with the respect they deserve.'
+  },
+  {
+    title: 'Smart Lighting: More than just a bulb',
+    date: 'Feb 28, 2025',
+    category: 'Electrical',
+    excerpt: 'How integrated smart systems can increase your home value and reduce energy consumption in the long run.'
+  },
+  {
+    title: 'The Rise of Eco-Friendly Materials',
+    date: 'Feb 15, 2025',
+    category: 'Materials',
+    excerpt: 'Why London homeowners are increasingly choosing sustainable alternatives for their home improvements.'
+  },
+  {
+    title: 'Kitchen Extensions: Planning Permission 101',
+    date: 'Feb 02, 2025',
+    category: 'Construction',
+    excerpt: 'Navigating the complex landscape of local council approvals for your dream extension project.'
+  }
+];
+
+export const BlogAndInfo: React.FC = () => {
+  return (
+    <div className="space-y-20 animate-fade-in pb-20 max-w-7xl mx-auto">
+      {/* Header */}
+      <div className="border-b border-stone-200 pb-10">
+        <h1 className="text-5xl font-display font-bold text-stone-900 tracking-tight">Blog and useful info</h1>
+        <p className="text-xl text-stone-500 mt-4 max-w-2xl font-medium">Expert insights, cost guides, and inspiration for your home renovation journey.</p>
+      </div>
+
+      {/* Guides Section */}
+      <section className="space-y-12">
+        <div className="flex items-center gap-6">
+          <div className="bg-salmon text-white px-8 py-3 rounded-xl shadow-lg">
+             <h2 className="text-2xl font-display font-bold uppercase tracking-widest">Banner Guides</h2>
+          </div>
+          <div className="flex-1 h-px bg-stone-100"></div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+          {GUIDES.map((guide, idx) => (
+            <div key={idx} className="group cursor-pointer bg-white rounded-[2.5rem] border border-stone-100 shadow-sm hover:shadow-xl transition-all hover:-translate-y-2 overflow-hidden flex flex-col">
+              <div className="aspect-video bg-cream-100 flex items-center justify-center text-6xl group-hover:scale-110 transition-transform duration-500">
+                {guide.image}
+              </div>
+              <div className="p-10 space-y-4 flex-1 flex flex-col">
+                <div className="text-[10px] font-black text-stone-300 uppercase tracking-[0.2em]">{guide.readTime}</div>
+                <h3 className="text-2xl font-display font-bold text-stone-900 group-hover:text-salmon transition-colors leading-tight">
+                  {guide.title}
+                </h3>
+                <p className="text-stone-500 text-sm leading-relaxed flex-1">
+                  {guide.excerpt}
+                </p>
+                <div className="pt-4">
+                  <span className="text-xs font-black text-stone-900 uppercase tracking-widest group-hover:translate-x-2 inline-block transition-transform">Read guide &rarr;</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Blog Section */}
+      <section className="space-y-12">
+        <div className="flex items-center gap-6">
+          <div className="bg-stone-900 text-white px-8 py-3 rounded-xl shadow-lg">
+             <h2 className="text-2xl font-display font-bold uppercase tracking-widest">Blog</h2>
+          </div>
+          <div className="flex-1 h-px bg-stone-100"></div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {BLOG_POSTS.map((post, idx) => (
+            <div key={idx} className="bg-white p-10 rounded-[2.5rem] border border-stone-100 shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row gap-8 items-start group">
+              <div className="w-16 h-16 shrink-0 bg-stone-50 rounded-2xl flex items-center justify-center text-2xl group-hover:bg-salmon/10 group-hover:text-salmon transition-colors">
+                 📄
+              </div>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-[9px] font-black text-salmon uppercase tracking-[0.2em]">{post.category}</span>
+                  <span className="text-[9px] font-bold text-stone-300 uppercase tracking-[0.1em]">{post.date}</span>
+                </div>
+                <h3 className="text-xl font-display font-bold text-stone-900 tracking-tight group-hover:text-salmon transition-colors">{post.title}</h3>
+                <p className="text-stone-500 text-sm leading-relaxed">{post.excerpt}</p>
+                <div className="pt-2">
+                  <button className="text-[10px] font-bold text-stone-400 uppercase tracking-widest hover:text-stone-900 transition-colors">Read article</button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Newsletter / CTA */}
+      <div className="bg-salmon rounded-[3rem] p-16 text-center text-white relative overflow-hidden shadow-2xl">
+        <div className="absolute top-0 left-0 w-64 h-64 bg-white/10 blur-[100px] rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+        <div className="relative z-10 space-y-6">
+          <h2 className="text-4xl font-display font-bold tracking-tight">Stay updated.</h2>
+          <p className="text-salmon-50 text-lg font-medium max-w-lg mx-auto leading-relaxed">
+            Get the latest guides and London home improvement tips delivered to your inbox every fortnight.
+          </p>
+          <div className="max-w-md mx-auto flex gap-4 mt-8">
+            <input type="email" placeholder="Enter your email" className="flex-1 bg-white/20 border border-white/30 rounded-xl px-6 py-4 placeholder:text-white/60 outline-none focus:bg-white focus:text-stone-900 transition-all" />
+            <button className="bg-stone-900 text-white px-10 py-4 rounded-xl font-bold uppercase tracking-widest text-[10px] shadow-lg">Join</button>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+          animation: fadeIn 0.6s ease-out forwards;
+        }
+      `}</style>
+    </div>
+  );
+};
