@@ -29,7 +29,6 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
     const foundJob = jobs.find(j => j.id === id);
     if (foundJob) {
       setJob(foundJob);
-      // Ensure we have the latest messages from the DB
       fetchMessages(foundJob.id);
     }
     
@@ -45,7 +44,6 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
     }
   };
 
-  // Real-time Message listener
   useEffect(() => {
     if (!id) return;
 
@@ -60,7 +58,6 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
         const newMessage = payload.new as Message;
         setJob(prev => {
           if (!prev) return prev;
-          // Avoid duplicates from optimistic updates
           if (prev.messages.some(m => m.id === newMessage.id)) return prev;
           return { ...prev, messages: [...prev.messages, newMessage] };
         });
@@ -78,16 +75,37 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
 
   const isHomeowner = currentUser?.id === job.homeownerId;
   const isAssignedTradesperson = job.assignedTradespersonId === currentUser?.id;
-  const isLeadViewer = currentUser?.role === UserRole.TRADESPERSON && job.assignedTradespersonId === undefined;
   
-  const hasAccess = isHomeowner || isAssignedTradesperson || isLeadViewer;
+  // Tradesperson has access if:
+  // 1. They are the assigned tradesperson
+  // 2. The job is unassigned AND matches their expertise (tradeType or skills)
+  // 3. They have already submitted a quote for it
+  const matchesExpertise = (u: User, j: Job) => {
+    const jobCat = j.category.toLowerCase().trim();
+    const tradeMatch = u.tradeType?.toLowerCase().trim() === jobCat;
+    const skillMatch = u.skills?.some(s => s.toLowerCase().trim() === jobCat);
+    return tradeMatch || skillMatch;
+  };
+
+  const hasQuote = job.quotes.some(q => q.tradespersonId === currentUser?.id);
+  const isLeadViewer = currentUser?.role === UserRole.TRADESPERSON && 
+                      !job.assignedTradespersonId && 
+                      (matchesExpertise(currentUser, job) || hasQuote);
+  
+  const hasAccess = isHomeowner || isAssignedTradesperson || isLeadViewer || currentUser?.role === UserRole.ADMIN;
 
   if (!currentUser) {
     return <div className="text-center py-20 font-black text-stone-300 uppercase tracking-widest text-2xl">Please Log In to view details</div>;
   }
 
   if (!hasAccess) {
-    return <div className="text-center py-20 font-black text-stone-300 uppercase tracking-widest text-2xl">Access Denied</div>;
+    return (
+      <div className="max-w-xl mx-auto text-center py-20 bg-white rounded-[3rem] border border-stone-100 shadow-brickie">
+        <h2 className="text-3xl font-display font-black text-stone-900 uppercase tracking-tighter mb-4">Access Denied</h2>
+        <p className="text-stone-500 font-medium italic mb-8">This job lead is either restricted to specific trades or has already been assigned.</p>
+        <Link to="/browse" className="text-xs font-black text-salmon uppercase tracking-widest hover:underline">Return to Marketplace</Link>
+      </div>
+    );
   }
 
   const handleSendMessage = async (e?: React.FormEvent) => {
@@ -106,7 +124,6 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
       timestamp: Date.now() 
     };
 
-    // Optimistic Update
     setJob(prev => prev ? { ...prev, messages: [...prev.messages, newMessage] } : prev);
     setMessageText('');
 

@@ -11,7 +11,6 @@ interface JobsProps {
   addJob: (job: Job) => void;
   updateJob: (job: Job) => void;
   addFinancialRecord: (record: any) => void;
-  // Fix: Update onSignup type to match App.tsx implementation
   onSignup: (data: any, role?: UserRole) => Promise<User | null>;
   viewMode?: 'my-projects' | 'browse';
 }
@@ -27,6 +26,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
   const [activeCategory, setActiveCategory] = useState<string>('');
   const [showGuestForm, setShowGuestForm] = useState(false);
   const [guestAccountNudge, setGuestAccountNudge] = useState(false);
+  const [showAllJobs, setShowAllJobs] = useState(false);
   
   // Wizard Form Data
   const [answers, setAnswers] = useState<Record<string, any>>({});
@@ -106,7 +106,6 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
   };
 
   const handleGuestAccountConversion = async () => {
-    // This logs the user in via state update in App.tsx
     await onSignup({
       name,
       email,
@@ -114,7 +113,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       password: 'password123' 
     });
     setIsCreating(false);
-    navigate('/jobs'); // Immediate redirect to their projects board
+    navigate('/jobs');
   };
 
   const inputClass = "w-full bg-white border border-stone-200 rounded-xl p-5 focus:ring-2 focus:ring-salmon/20 focus:border-salmon outline-none transition-all text-base font-medium shadow-sm";
@@ -330,6 +329,24 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     </div>
   );
 
+  const filteredJobs = jobs.filter(j => {
+    if (viewMode === 'browse') {
+      const isAvailable = j.status === JobStatus.OPEN;
+      if (!isAvailable) return false;
+      
+      // If tradesperson and "showAll" is NOT selected, filter by expertise
+      if (currentUser?.role === UserRole.TRADESPERSON && !showAllJobs) {
+        const categoryMatches = j.category.toLowerCase() === currentUser.tradeType?.toLowerCase();
+        const skillMatches = currentUser.skills?.some(s => s.toLowerCase() === j.category.toLowerCase());
+        return categoryMatches || skillMatches;
+      }
+      return true;
+    } else {
+      // My projects view: either I posted it or I am the assigned professional
+      return j.homeownerId === currentUser?.id || j.assignedTradespersonId === currentUser?.id;
+    }
+  });
+
   if (!currentUser && viewMode === 'my-projects' && !isCreating && !selectedJobId) {
     return (
       <div className="max-w-4xl mx-auto text-center py-40 animate-fade-in">
@@ -345,24 +362,62 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
   return (
     <div className="max-w-[1400px] mx-auto pb-20 px-4">
       {!selectedJobId && (
-        <div className="flex justify-between items-center border-b border-stone-200 pb-8 mb-12">
-          <h2 className="text-4xl font-display font-bold text-stone-900 tracking-tight">{viewMode === 'browse' ? 'Live Marketplace' : 'My Project Board'}</h2>
-          {currentUser?.role !== UserRole.TRADESPERSON && <button onClick={() => setIsSelectingCategory(true)} className="btn-salmon text-sm">Post New Job</button>}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-stone-200 pb-8 mb-12 gap-6">
+          <div>
+            <h2 className="text-4xl font-display font-bold text-stone-900 tracking-tight">{viewMode === 'browse' ? 'Live Marketplace' : 'My Project Board'}</h2>
+            {viewMode === 'browse' && currentUser?.role === UserRole.TRADESPERSON && (
+              <p className="text-xs text-stone-400 font-bold uppercase tracking-widest mt-2">
+                {showAllJobs ? 'Showing all leads' : `Filtered for your skills: ${currentUser.skills?.join(', ')}`}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-6">
+            {viewMode === 'browse' && currentUser?.role === UserRole.TRADESPERSON && (
+              <label className="flex items-center gap-2 cursor-pointer group">
+                <input 
+                  type="checkbox" 
+                  checked={showAllJobs} 
+                  onChange={(e) => setShowAllJobs(e.target.checked)}
+                  className="w-4 h-4 rounded border-stone-300 text-salmon focus:ring-salmon"
+                />
+                <span className="text-[10px] font-black text-stone-500 uppercase tracking-widest group-hover:text-stone-900">Show all jobs</span>
+              </label>
+            )}
+            {currentUser?.role !== UserRole.TRADESPERSON && <button onClick={() => setIsSelectingCategory(true)} className="btn-salmon text-sm">Post New Job</button>}
+          </div>
         </div>
       )}
 
       {selectedJobId ? <JobDetail currentUser={currentUser} users={users} jobs={jobs} updateJob={updateJob} addFinancialRecord={addFinancialRecord} /> : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-           {jobs.filter(j => viewMode === 'browse' ? j.status === JobStatus.OPEN : j.homeownerId === currentUser?.id).map(job => (
-             <Link to={`/jobs/${job.id}`} key={job.id} className="bg-white rounded-[2.5rem] p-10 border border-stone-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all group">
-                <div className="flex justify-between items-start mb-6">
-                  <h3 className="font-display font-bold text-stone-900 text-xl uppercase tracking-tight group-hover:text-salmon transition-colors">{job.title}</h3>
-                  <span className="bg-stone-50 text-stone-400 px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest">{job.status}</span>
-                </div>
-                <p className="text-stone-500 text-xs italic line-clamp-2">"{job.description}"</p>
-             </Link>
-           ))}
-        </div>
+        <>
+          {filteredJobs.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+               {filteredJobs.map(job => (
+                 <Link to={`/jobs/${job.id}`} key={job.id} className="bg-white rounded-[2.5rem] p-10 border border-stone-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all group">
+                    <div className="flex justify-between items-start mb-6">
+                      <div className="space-y-1">
+                        <span className="text-[9px] font-black text-salmon uppercase tracking-widest">{job.category}</span>
+                        <h3 className="font-display font-bold text-stone-900 text-xl uppercase tracking-tight group-hover:text-salmon transition-colors">{job.title}</h3>
+                      </div>
+                      <span className="bg-stone-50 text-stone-400 px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest">{job.status}</span>
+                    </div>
+                    <p className="text-stone-500 text-xs italic line-clamp-2">"{job.description}"</p>
+                    <div className="flex justify-between items-center mt-8 pt-6 border-t border-stone-50">
+                       <span className="text-[10px] font-black text-stone-300 uppercase tracking-widest">{job.postcode}</span>
+                       <span className="text-[10px] font-black text-salmon uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">View Project &rarr;</span>
+                    </div>
+                 </Link>
+               ))}
+            </div>
+          ) : (
+            <div className="py-40 text-center bg-white rounded-[3rem] border border-stone-100 border-dashed">
+              <p className="text-xl text-stone-300 font-display font-black uppercase tracking-tighter mb-4">No jobs match the current criteria</p>
+              {viewMode === 'browse' && currentUser?.role === UserRole.TRADESPERSON && !showAllJobs && (
+                <button onClick={() => setShowAllJobs(true)} className="text-xs font-black text-salmon uppercase tracking-widest hover:underline">See all marketplace leads</button>
+              )}
+            </div>
+          )}
+        </>
       )}
 
       {isSelectingCategory && (

@@ -22,7 +22,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
     companyName: '',
     companyNumber: '',
     email: '',
-    password: 'password123', // Default for simulation
+    password: 'password123',
     phone: '',
     website: '',
     street: '',
@@ -86,12 +86,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
 
       if (result) {
         setShowSignup(false);
-        // User will be automatically logged in via App state update
       }
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const matchingJobs = jobs.filter(j => {
+    if (!user || user.role !== UserRole.TRADESPERSON) return false;
+    if (j.status !== JobStatus.OPEN) return false;
+    
+    const jobCat = j.category.toLowerCase().trim();
+    const categoryMatches = user.tradeType?.toLowerCase().trim() === jobCat;
+    const skillMatches = user.skills?.some(s => s.toLowerCase().trim() === jobCat);
+    
+    return categoryMatches || skillMatches;
+  });
 
   const inputClass = "w-full bg-white border border-stone-200 rounded-xl px-5 py-4 text-sm font-medium outline-none focus:ring-2 focus:ring-salmon/20 focus:border-salmon transition-all shadow-sm";
 
@@ -150,59 +160,80 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
         <div className="max-w-5xl">
           <div className="inline-block px-8 py-4 bg-salmon rounded-xl mb-6 shadow-sm">
             <h1 className="text-3xl md:text-5xl font-display font-bold text-white leading-tight tracking-tight">
-              Your home, in good hands
+              {user?.role === UserRole.TRADESPERSON ? 'Find your next project' : 'Your home, in good hands'}
             </h1>
           </div>
           <div className="mb-10">
-            <span className="text-stone-900 text-2xl font-medium italic">Connect with London's finest tradespeople</span>
+            <span className="text-stone-900 text-2xl font-medium italic">
+              {user?.role === UserRole.TRADESPERSON ? `Ready for more work, ${user.name.split(' ')[0]}?` : "Connect with London's finest tradespeople"}
+            </span>
             <p className="text-base md:text-lg font-normal text-stone-700 mt-4 max-w-md tracking-tight leading-relaxed">
-              Select a service below to start your project.
+              {user?.role === UserRole.TRADESPERSON ? 'Browse opportunities in your area that match your skills.' : 'Select a service below to start your project.'}
             </p>
           </div>
           
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-8">
-            {[
-              { label: 'Painting', cat: 'Painting', icon: <PaintbrushIcon /> },
-              { label: 'Plastering', cat: 'Plastering', icon: <span className="text-5xl">🧱</span> },
-              { label: 'Kitchen', cat: 'Kitchen', icon: <StoveIcon /> },
-              { label: 'Flooring', cat: 'Flooring', icon: <HerringboneIcon /> },
-              { label: 'Tiling', cat: 'Tiling', icon: <TileIcon /> },
-              { label: 'Carpentry', cat: 'Carpentry', icon: <span className="text-5xl">🪚</span> }
-            ].map(btn => (
+          {user?.role !== UserRole.TRADESPERSON ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-8">
+              {[
+                { label: 'Painting', cat: 'Painting', icon: <PaintbrushIcon /> },
+                { label: 'Plastering', cat: 'Plastering', icon: <span className="text-5xl">🧱</span> },
+                { label: 'Kitchen', cat: 'Kitchen', icon: <StoveIcon /> },
+                { label: 'Flooring', cat: 'Flooring', icon: <HerringboneIcon /> },
+                { label: 'Tiling', cat: 'Tiling', icon: <TileIcon /> },
+                { label: 'Carpentry', cat: 'Carpentry', icon: <span className="text-5xl">🪚</span> }
+              ].map(btn => (
+                <button 
+                  key={btn.label}
+                  onClick={() => navigate('/jobs', { state: { openWizard: true, initialCategory: btn.cat } })}
+                  className="flex flex-col items-center justify-center gap-4 transition-all group hover:scale-105"
+                >
+                  <div className="transition-transform group-hover:scale-110 flex items-center justify-center h-20 w-20">
+                    {btn.icon}
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-stone-500 group-hover:text-salmon transition-colors">
+                    {btn.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex gap-6 mt-6">
               <button 
-                key={btn.label}
-                onClick={() => navigate('/jobs', { state: { openWizard: true, initialCategory: btn.cat } })}
-                className="flex flex-col items-center justify-center gap-4 transition-all group hover:scale-105"
+                onClick={() => navigate('/browse')}
+                className="bg-stone-900 text-white px-10 py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:scale-105 transition-transform"
               >
-                <div className="transition-transform group-hover:scale-110 flex items-center justify-center h-20 w-20">
-                  {btn.icon}
-                </div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-stone-500 group-hover:text-salmon transition-colors">
-                  {btn.label}
-                </span>
+                Browse Marketplace
               </button>
-            ))}
-          </div>
+              <button 
+                onClick={() => navigate('/finance')}
+                className="bg-white text-stone-900 border-2 border-stone-100 px-10 py-5 rounded-2xl font-black uppercase tracking-widest text-xs hover:border-salmon transition-colors"
+              >
+                View Earnings
+              </button>
+            </div>
+          )}
 
-          <div className="mt-12 max-w-2xl">
-            <form onSubmit={handleSearchSubmit} className="relative group">
-              <input 
-                type="text" 
-                placeholder="what are you looking for today?" 
-                className="w-full bg-white/80 backdrop-blur-md border border-stone-100 rounded-3xl px-10 py-6 text-lg font-medium outline-none focus:ring-4 focus:ring-salmon/10 focus:border-salmon transition-all shadow-xl placeholder:text-stone-400"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-              <button 
-                type="submit"
-                className="absolute right-4 top-1/2 -translate-y-1/2 bg-salmon text-white p-4 rounded-2xl shadow-lg hover:scale-105 transition-transform"
-              >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </button>
-            </form>
-          </div>
+          {user?.role !== UserRole.TRADESPERSON && (
+            <div className="mt-12 max-w-2xl">
+              <form onSubmit={handleSearchSubmit} className="relative group">
+                <input 
+                  type="text" 
+                  placeholder="what are you looking for today?" 
+                  className="w-full bg-white/80 backdrop-blur-md border border-stone-100 rounded-3xl px-10 py-6 text-lg font-medium outline-none focus:ring-4 focus:ring-salmon/10 focus:border-salmon transition-all shadow-xl placeholder:text-stone-400"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+                <button 
+                  type="submit"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-salmon text-white p-4 rounded-2xl shadow-lg hover:scale-105 transition-transform"
+                >
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </button>
+              </form>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -218,17 +249,46 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
       </div>
 
       <div className="relative z-10 space-y-8 pb-20 -mt-10">
-        {user && (
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <h2 className="text-4xl font-display font-medium text-stone-900 tracking-tight lowercase">
-              Welcome back, {user.name.split(' ')[0]}.
-            </h2>
+        <HeroSection />
+
+        {/* Tradesperson Skills Matches */}
+        {user?.role === UserRole.TRADESPERSON && (
+          <div className="bg-white p-12 rounded-[3.5rem] border border-stone-200 shadow-brickie animate-fade-in-up">
+             <div className="flex justify-between items-center mb-10">
+               <div>
+                  <h3 className="text-2xl font-display font-black text-stone-900 uppercase tracking-tighter">Opportunities matching your skills</h3>
+                  <p className="text-xs text-stone-400 font-bold uppercase tracking-widest mt-1">Based on your expertise</p>
+               </div>
+               <Link to="/browse" className="text-xs font-black text-salmon uppercase tracking-widest hover:underline">View All &rarr;</Link>
+             </div>
+             
+             {matchingJobs.length > 0 ? (
+               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                 {matchingJobs.map(job => (
+                   <Link to={`/jobs/${job.id}`} key={job.id} className="p-8 rounded-[2rem] border border-stone-50 bg-stone-50 hover:bg-white hover:border-salmon transition-all group">
+                      <div className="flex justify-between items-start mb-4">
+                        <span className="text-[10px] font-black text-salmon uppercase tracking-widest">{job.category}</span>
+                        <span className="text-[9px] font-bold text-stone-300 uppercase tracking-widest">New</span>
+                      </div>
+                      <h4 className="text-lg font-bold text-stone-900 mb-2">{job.title}</h4>
+                      <p className="text-xs text-stone-500 line-clamp-2 italic mb-4">"{job.description}"</p>
+                      <div className="flex justify-between items-center pt-4 border-t border-stone-100">
+                        <span className="text-[9px] font-black text-stone-400 uppercase tracking-widest">{job.postcode}</span>
+                        <span className="text-[9px] font-black text-salmon uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">Quote Now &rarr;</span>
+                      </div>
+                   </Link>
+                 ))}
+               </div>
+             ) : (
+               <div className="py-20 text-center border-2 border-dashed border-stone-100 rounded-[2.5rem]">
+                  <p className="text-sm font-medium text-stone-400">No immediate matches in your primary skills today.</p>
+                  <Link to="/browse" className="text-xs font-black text-salmon uppercase tracking-widest mt-4 inline-block hover:underline">Explore all marketplace leads</Link>
+               </div>
+             )}
           </div>
         )}
 
-        <HeroSection />
-
-        {/* PRD REQUIREMENT: User Profile Table element containing user's email and password */}
+        {/* User Profile Table */}
         {user && (
           <div className="bg-white p-12 rounded-[3rem] border border-stone-200 shadow-brickie animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
              <h3 className="text-xl font-display font-black text-stone-900 uppercase tracking-tighter mb-6 flex items-center gap-3">
@@ -259,6 +319,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
                     <tr>
                       <td className="px-6 py-4 text-xs font-black text-stone-500 uppercase tracking-widest">Primary Postcode</td>
                       <td className="px-6 py-4 text-sm font-medium text-stone-900">{user.postcode || 'Not provided'}</td>
+                    </tr>
+                    <tr>
+                      <td className="px-6 py-4 text-xs font-black text-stone-500 uppercase tracking-widest">Skills</td>
+                      <td className="px-6 py-4 text-sm font-medium text-stone-900">{user.skills?.join(', ') || 'N/A'}</td>
                     </tr>
                  </tbody>
                </table>
