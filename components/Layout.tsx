@@ -88,7 +88,6 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
       }
     } catch (err: any) {
       console.error("Signup UI Exception:", err);
-      // Explicit popup box with the error message
       alert(`Signup Error: ${err.message || "An unexpected error occurred. Please check your internet connection and try again."}`);
     } finally {
       setIsSubmitting(false);
@@ -101,11 +100,11 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
     <div className="min-h-screen flex flex-col font-sans bg-cream-50">
       <header className="bg-white border-b border-stone-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-20 items-center">
+          <div className="flex justify-between h-20 items-center gap-4">
             <div className="flex items-center">
-              <Link to="/" className="flex-shrink-0 flex items-center gap-4 group">
-                <div className="w-10 h-10 bg-salmon rounded-lg flex items-center justify-center text-white font-display font-black text-2xl shadow-sm group-hover:scale-105 transition-transform">B</div>
-                <span className="font-display font-bold text-2xl text-stone-900 tracking-tight uppercase transition-colors group-hover:text-salmon">
+              <Link to="/" className="flex-shrink-0 flex items-center gap-2 sm:gap-4 group">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-salmon rounded-lg flex items-center justify-center text-white font-display font-black text-xl sm:text-2xl shadow-sm group-hover:scale-105 transition-transform">B</div>
+                <span className="font-display font-bold text-lg sm:text-2xl text-stone-900 tracking-tight uppercase transition-colors group-hover:text-salmon hidden xs:block">
                   Brickie
                 </span>
               </Link>
@@ -157,6 +156,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
               })}
             </div>
 
+            {/* Desktop Auth Section */}
             <div className="hidden md:flex items-center gap-4 border-l border-stone-200 pl-6">
               {currentUser ? (
                 <>
@@ -188,6 +188,38 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
                     className="bg-stone-900 text-white px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-stone-800 transition-all shadow-lg active:scale-95"
                   >
                     Create account
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Mobile Auth Section - Top Right */}
+            <div className="flex md:hidden items-center gap-3">
+              {currentUser ? (
+                <div className="flex items-center gap-3">
+                  <select
+                    className="text-[10px] font-black text-stone-900 bg-transparent border-none focus:ring-0 p-0 cursor-pointer text-right uppercase tracking-widest"
+                    value={currentUser.id}
+                    onChange={(e) => onSwitchUser(e.target.value)}
+                  >
+                    <option value={currentUser.id}>{currentUser.name.split(' ')[0]}</option>
+                    <option value="logout">Sign Out</option>
+                  </select>
+                  <img src={currentUser.avatarUrl} alt="Avatar" className="h-8 w-8 rounded-full border border-stone-100 object-cover" />
+                </div>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <button 
+                    onClick={() => setIsLoginOpen(true)}
+                    className="text-[10px] font-black text-stone-900 uppercase tracking-widest px-2"
+                  >
+                    Log In
+                  </button>
+                  <button 
+                    onClick={() => setIsSignupOpen(true)}
+                    className="bg-stone-900 text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest shadow-sm"
+                  >
+                    Sign Up
                   </button>
                 </div>
               )}

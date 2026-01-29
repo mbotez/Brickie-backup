@@ -31,6 +31,9 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
   const [guestAccountNudge, setGuestAccountNudge] = useState(false);
   const [showAllJobs, setShowAllJobs] = useState(false);
   
+  // New state to hold project data before DB submission for guests
+  const [pendingJob, setPendingJob] = useState<Job | null>(null);
+
   // Wizard Form Data
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [additionalDetails, setAdditionalDetails] = useState('');
@@ -61,6 +64,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     setSelectedPhotos(null);
     setGuestAccountNudge(false);
     setShowGuestForm(false);
+    setPendingJob(null);
   };
 
   const resetForm = () => {
@@ -72,6 +76,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     setAdditionalDetails('');
     setSelectedPhotos(null);
     setGuestAccountNudge(false);
+    setPendingJob(null);
     navigate('/');
   };
 
@@ -116,16 +121,16 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       photoUrls: photoUrls.length > 0 ? photoUrls : undefined
     };
     
-    addJob(newJob);
-
-    if (!userIdOverride && !currentUser) {
-      if (showGuestForm) {
-        setWizardStep(3);
-        setGuestAccountNudge(true);
-      }
-    } else {
+    // Only call addJob (which triggers DB write) if we have a real user ID
+    if (userIdOverride || currentUser) {
+      addJob(newJob);
       setIsCreating(false);
       navigate('/jobs');
+    } else {
+      // Hold locally for guest conversion nudge
+      setPendingJob(newJob);
+      setWizardStep(3);
+      setGuestAccountNudge(true);
     }
   };
 
@@ -137,7 +142,10 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
         postcode,
         password: 'password123' 
       });
-      if (result) {
+      if (result && pendingJob) {
+        // Now submit to DB with the correct homeowner ID
+        addJob({ ...pendingJob, homeownerId: result.id });
+        setPendingJob(null);
         setIsCreating(false);
         navigate('/jobs');
       }
