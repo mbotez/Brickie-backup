@@ -1,4 +1,5 @@
 
+
 import { GoogleGenAI, Type } from "@google/genai";
 
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
@@ -38,55 +39,6 @@ export const identifyRequiredTrades = async (issue: string): Promise<string[]> =
   } catch (error) {
     console.error("Gemini Error:", error);
     return ['General Builder', 'Other'];
-  }
-};
-
-export const extractProductInfo = async (url: string): Promise<{ 
-  name: string; 
-  price: string; 
-  brand?: string; 
-  imageUrl?: string; 
-  category?: string 
-}> => {
-  try {
-    // UPDATED: More explicit instructions to find the actual SALE price.
-    // We use the search tool to "crawl" the live content of the link.
-    const response = await ai.models.generateContent({
-      model: 'gemini-3-flash-preview',
-      contents: `Extract product details from this specific URL: "${url}". 
-      
-      CRITICAL INSTRUCTIONS:
-      1. PRICE: Look for the current LIVE price. If there is a "Sale" price or a "Now" price, you MUST use that. Do NOT use the "Was" price, the "RRP", or the "Recommended Retail Price".
-      2. ACCURACY: The user is seeing a specific price on their screen. Ensure you are extracting the most up-to-date value from the page content.
-      3. METADATA: Also extract the product title, brand, and a direct image URL if visible. 
-      4. CATEGORY: Suggest one of: paints, flooring, tiling, kitchen, bathroom.
-      
-      Return strictly as JSON.`,
-      config: {
-        tools: [{ googleSearch: {} }],
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            name: { type: Type.STRING },
-            price: { type: Type.STRING },
-            brand: { type: Type.STRING },
-            imageUrl: { type: Type.STRING },
-            category: { type: Type.STRING },
-          },
-          required: ["name", "price"]
-        }
-      }
-    });
-
-    return JSON.parse(response.text || "{}");
-  } catch (error) {
-    console.error("Extraction Error:", error);
-    const domain = new URL(url).hostname.replace('www.', '').split('.')[0];
-    return {
-      name: "Item from " + domain,
-      price: "£ --",
-    };
   }
 };
 
@@ -158,5 +110,43 @@ export const generateContractTerms = async (jobTitle: string, quoteAmount: numbe
     return response.text || "Could not generate contract.";
   } catch (error) {
     return "Error generating contract.";
+  }
+};
+
+// Added extractProductInfo function to extract product metadata from URLs using Gemini
+export const extractProductInfo = async (url: string): Promise<{
+  name?: string;
+  brand?: string;
+  price?: string;
+  imageUrl?: string;
+  category?: string;
+}> => {
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-flash-preview',
+      contents: `Extract product details from this URL: ${url}. Provide the name, brand, current or estimated price in GBP, an image link if likely, and select a category from: paints, flooring, tiling, kitchen, bathroom.`,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            name: { type: Type.STRING },
+            brand: { type: Type.STRING },
+            price: { type: Type.STRING },
+            imageUrl: { type: Type.STRING },
+            category: { 
+              type: Type.STRING,
+              description: "Must be one of: paints, flooring, tiling, kitchen, bathroom"
+            }
+          }
+        }
+      }
+    });
+    
+    const text = response.text || "{}";
+    return JSON.parse(text);
+  } catch (error) {
+    console.error("Gemini Extraction Error:", error);
+    return {};
   }
 };

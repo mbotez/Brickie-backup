@@ -113,7 +113,6 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       postedDate: Date.now(),
       messages: [],
       quotes: [],
-      associatedItems: [],
       photoUrls: photoUrls.length > 0 ? photoUrls : undefined
     };
     
@@ -490,26 +489,32 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       {!selectedJobId && (
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-stone-200 pb-8 mb-12 gap-6">
           <div>
-            <h2 className="text-4xl font-display font-bold text-stone-900 tracking-tight">{viewMode === 'browse' ? 'Live Marketplace' : 'My Project Board'}</h2>
-            {viewMode === 'browse' && currentUser?.role === UserRole.TRADESPERSON && (
-              <p className="text-xs text-stone-400 font-bold uppercase tracking-widest mt-2">
-                {showAllJobs ? 'Showing all leads' : `Filtered for your skills: ${currentUser.skills?.join(', ')}`}
-              </p>
-            )}
+            <h2 className="text-4xl font-display font-bold text-stone-900 tracking-tight uppercase tracking-tighter">
+              {viewMode === 'browse' ? 'Marketplace' : 'My Project Board'}
+            </h2>
+            <p className="text-stone-500 font-medium italic mt-1">
+              {viewMode === 'browse' 
+                ? (currentUser?.role === UserRole.TRADESPERSON && !showAllJobs ? `Live leads matching your '${currentUser.tradeType}' profile` : 'All live project leads across the UK')
+                : `Manage ${activeProjects.length} active and ${completedProjects.length} archived projects.`}
+            </p>
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4">
             {viewMode === 'browse' && currentUser?.role === UserRole.TRADESPERSON && (
-              <label className="flex items-center gap-2 cursor-pointer group">
-                <input 
-                  type="checkbox" 
-                  checked={showAllJobs} 
-                  onChange={(e) => setShowAllJobs(e.target.checked)}
-                  className="w-4 h-4 rounded border-stone-300 text-salmon focus:ring-salmon"
-                />
-                <span className="text-[10px] font-black text-stone-500 uppercase tracking-widest group-hover:text-stone-900">Show all jobs</span>
-              </label>
+              <button 
+                onClick={() => setShowAllJobs(!showAllJobs)}
+                className="bg-white text-stone-900 border-2 border-stone-100 px-6 py-3 rounded-xl font-black uppercase tracking-widest text-[10px] hover:border-salmon transition-colors"
+              >
+                {showAllJobs ? 'Show Match Only' : 'Show All Trades'}
+              </button>
             )}
-            {currentUser?.role !== UserRole.TRADESPERSON && <button onClick={() => setIsSelectingCategory(true)} className="btn-salmon text-sm">Post New Job</button>}
+            {currentUser?.role !== UserRole.TRADESPERSON && (
+              <button 
+                onClick={() => setIsSelectingCategory(true)}
+                className="bg-salmon text-white px-8 py-4 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl hover:scale-105 transition-transform"
+              >
+                Post New Job +
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -521,79 +526,64 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
           jobs={jobs} 
           updateJob={updateJob} 
           onDeleteJob={deleteJob} 
-          addReview={addReview} 
-          addFinancialRecord={addFinancialRecord} 
+          addReview={addReview}
+          addFinancialRecord={addFinancialRecord}
         />
       ) : (
-        <div className="space-y-16">
-          {viewMode === 'my-projects' ? (
-            <>
-              {/* Active Jobs Section */}
-              <div className="space-y-8">
-                <div className="flex items-center gap-4">
-                  <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-[0.3em]">Active jobs</h3>
-                  <div className="flex-1 h-px bg-stone-100"></div>
-                </div>
-                {activeProjects.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    {activeProjects.map(renderJobCard)}
-                  </div>
-                ) : (
-                  <div className="py-20 text-center bg-white rounded-[3rem] border border-stone-100 border-dashed">
-                    <p className="text-sm font-medium text-stone-300 italic">No active jobs at the moment.</p>
-                  </div>
-                )}
+        <div className="space-y-16 animate-fade-in">
+          {activeProjects.length > 0 && (
+            <div className="space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+                {activeProjects.map(job => renderJobCard(job))}
               </div>
+            </div>
+          )}
 
-              {/* Completed Jobs Section */}
-              <div className="space-y-8">
-                <div className="flex items-center gap-4">
-                  <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-[0.3em]">Completed jobs</h3>
-                  <div className="flex-1 h-px bg-stone-100"></div>
-                </div>
-                {completedProjects.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    {completedProjects.map(renderJobCard)}
-                  </div>
-                ) : (
-                  <div className="py-20 text-center bg-white rounded-[3rem] border border-stone-100 border-dashed">
-                    <p className="text-sm font-medium text-stone-300 italic">No jobs yet completed</p>
-                  </div>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              {filteredJobs.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                   {filteredJobs.map(renderJobCard)}
-                </div>
-              ) : (
-                <div className="py-40 text-center bg-white rounded-[3rem] border border-stone-100 border-dashed">
-                  <p className="text-xl text-stone-300 font-display font-black uppercase tracking-tighter mb-4">No jobs match the current criteria</p>
-                  {viewMode === 'browse' && currentUser?.role === UserRole.TRADESPERSON && !showAllJobs && (
-                    <button onClick={() => setShowAllJobs(true)} className="text-xs font-black text-salmon uppercase tracking-widest hover:underline">See all marketplace leads</button>
-                  )}
-                </div>
-              )}
-            </>
+          {completedProjects.length > 0 && (
+            <div className="space-y-8 pt-12 border-t border-stone-100">
+               <h3 className="text-xl font-display font-black text-stone-300 uppercase tracking-[0.2em]">Archived Projects</h3>
+               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 opacity-60 hover:opacity-100 transition-opacity">
+                 {completedProjects.map(job => renderJobCard(job))}
+               </div>
+            </div>
+          )}
+
+          {filteredJobs.length === 0 && (
+            <div className="text-center py-40 bg-white rounded-[3rem] border-2 border-dashed border-stone-100">
+               <div className="w-20 h-20 bg-stone-50 rounded-full flex items-center justify-center text-4xl mx-auto mb-6">🏜️</div>
+               <h3 className="text-xl font-display font-black text-stone-300 uppercase tracking-widest">No Projects Found</h3>
+               <p className="text-stone-400 text-sm italic mt-2">Start a new project to see it here.</p>
+               {currentUser?.role !== UserRole.TRADESPERSON && (
+                 <button onClick={() => setIsSelectingCategory(true)} className="text-salmon font-black uppercase tracking-widest text-[10px] mt-6 hover:underline">Create a brief now &rarr;</button>
+               )}
+            </div>
           )}
         </div>
       )}
 
-      {/* Select Category Modal */}
+      {/* Category Selection Modal */}
       {isSelectingCategory && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={resetForm}></div>
-          <div className="relative bg-white rounded-[3rem] w-full max-w-4xl p-12 shadow-2xl animate-slide-up">
-            <h3 className="text-4xl font-display font-black text-stone-900 uppercase tracking-tighter mb-10">Select a Trade</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6">
-              {['Painting', 'Plastering', 'Kitchen', 'Flooring', 'Tiling', 'Carpentry'].map(cat => (
-                <button key={cat} onClick={() => startWizard(cat)} className="p-10 rounded-[2rem] border border-stone-50 bg-stone-50 hover:bg-white hover:border-salmon transition-all text-xs font-black uppercase tracking-widest text-stone-500 hover:text-salmon flex items-center justify-center gap-4">
-                   {cat}
-                </button>
-              ))}
-            </div>
+          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => setIsSelectingCategory(false)}></div>
+          <div className="relative w-full max-w-4xl bg-white rounded-[3rem] shadow-2xl p-12 animate-slide-up overflow-hidden">
+             <div className="flex justify-between items-center mb-12">
+                <h3 className="text-3xl font-display font-black text-stone-900 uppercase tracking-tighter text-salmon">Select a category</h3>
+                <button onClick={() => setIsSelectingCategory(false)} className="text-stone-300 hover:text-stone-600 text-4xl font-light">&times;</button>
+             </div>
+             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
+                {['Painting', 'Plastering', 'Kitchen', 'Flooring', 'Tiling', 'Carpentry', 'Plumbing', 'Electrical'].map(cat => (
+                  <button 
+                    key={cat} 
+                    onClick={() => startWizard(cat)}
+                    className="flex flex-col items-center justify-center p-8 bg-stone-50 rounded-[2.5rem] border border-transparent hover:border-salmon hover:bg-white transition-all group"
+                  >
+                    <span className="text-4xl mb-4 group-hover:scale-110 transition-transform">
+                      {cat === 'Painting' ? '🎨' : cat === 'Plastering' ? '🧱' : cat === 'Kitchen' ? '🍳' : cat === 'Flooring' ? '🪵' : cat === 'Tiling' ? '🏁' : cat === 'Carpentry' ? '🪚' : cat === 'Plumbing' ? '🔧' : '⚡'}
+                    </span>
+                    <span className="text-[10px] font-black text-stone-500 uppercase tracking-widest group-hover:text-salmon">{cat}</span>
+                  </button>
+                ))}
+             </div>
           </div>
         </div>
       )}
@@ -601,26 +591,47 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       {/* Wizard Modal */}
       {isCreating && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={resetForm}></div>
-          <div className="relative bg-cream-50 rounded-[3.5rem] w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] animate-slide-up">
-             <div className="bg-white p-10 border-b border-stone-100 flex justify-between items-center">
-                <h3 className="text-2xl font-display font-bold text-stone-900 uppercase tracking-tighter">{activeCategory} Wizard</h3>
-                <button onClick={resetForm} className="text-stone-300 hover:text-stone-900 text-4xl">&times;</button>
-             </div>
-             <div className="flex-1 overflow-y-auto p-10">
-                {wizardStep === 1 && renderDiagnosticForm()}
-                {wizardStep === 2 && renderAuthGate()}
-                {wizardStep === 3 && (guestAccountNudge ? renderGuestSignupNudge() : renderSignInStep())}
-             </div>
-             {wizardStep < 2 && (
-               <div className="bg-white p-10 border-t border-stone-100 flex justify-between">
-                  <div />
-                  <button onClick={handleNextStep1} className="bg-salmon text-white px-12 py-5 rounded-2xl font-black uppercase tracking-widest text-xs ml-auto shadow-lg hover:bg-salmon-600 transition-colors">Continue</button>
+          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => !guestAccountNudge && resetForm()}></div>
+          <div className="relative w-full max-w-2xl bg-white rounded-[3rem] shadow-2xl animate-slide-up overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-10 border-b border-stone-100 flex justify-between items-center shrink-0">
+               <div>
+                  <span className="text-[10px] font-black text-salmon uppercase tracking-[0.3em] mb-1.5 block">Project Briefing</span>
+                  <h3 className="text-2xl font-display font-black text-stone-900 uppercase tracking-tight">{activeCategory} Expert Brief</h3>
                </div>
-             )}
+               {!guestAccountNudge && (
+                 <button onClick={resetForm} className="text-stone-300 hover:text-stone-600 text-4xl font-light leading-none">&times;</button>
+               )}
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-10 no-scrollbar">
+               {wizardStep === 1 && renderDiagnosticForm()}
+               {wizardStep === 2 && renderAuthGate()}
+               {wizardStep === 3 && (guestAccountNudge ? renderGuestSignupNudge() : renderSignInStep())}
+            </div>
+
+            {wizardStep === 1 && (
+              <div className="p-8 border-t border-stone-100 flex justify-between items-center shrink-0 bg-stone-50/50">
+                 <button onClick={resetForm} className="text-[10px] font-black text-stone-400 uppercase tracking-widest hover:text-stone-900">Cancel</button>
+                 <button 
+                  onClick={handleNextStep1}
+                  className="bg-stone-900 text-white px-10 py-4 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-xl hover:scale-105 transition-transform"
+                 >
+                   Continue &rarr;
+                 </button>
+              </div>
+            )}
           </div>
         </div>
       )}
+
+      <style>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        .animate-slide-up { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      `}</style>
     </div>
   );
 };

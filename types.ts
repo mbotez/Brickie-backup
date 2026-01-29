@@ -1,4 +1,5 @@
 
+
 export enum UserRole {
   HOMEOWNER = 'HOMEOWNER',
   TRADESPERSON = 'TRADESPERSON',
@@ -95,19 +96,6 @@ export interface Invoice {
   issuedDate: number;
 }
 
-export interface ShopItem {
-  id: string;
-  name: string;
-  brand: string;
-  price: string;
-  description?: string;
-  color: string;
-  tag: string;
-  imageUrl?: string;
-  sourceUrl?: string;
-  isImported?: boolean;
-}
-
 export interface Job {
   id: string;
   homeownerId: string;
@@ -131,7 +119,6 @@ export interface Job {
   renovationEstimate?: string;
   isPublic?: boolean;
   communityComments?: Comment[];
-  associatedItems?: ShopItem[];
   review?: Review;
   photoUrls?: string[];
   pendingVariation?: {
@@ -158,4 +145,17 @@ export interface SupportTicket {
   description: string;
   status: 'OPEN' | 'RESOLVED';
   type: 'DISPUTE' | 'SUPPORT';
+}
+
+// Added ShopItem interface to fix missing export error in Shop.tsx
+export interface ShopItem {
+  id: string;
+  name: string;
+  brand: string;
+  price: string;
+  color?: string;
+  imageUrl?: string;
+  sourceUrl?: string;
+  tag: string;
+  isImported?: boolean;
 }

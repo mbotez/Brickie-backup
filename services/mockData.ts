@@ -116,8 +116,7 @@ export const MOCK_JOBS: Job[] = [
       signedByTradesperson: true,
       timestamp: Date.now()
     },
-    isPublic: false,
-    associatedItems: []
+    isPublic: false
   },
   {
     id: 'j-open-1',
@@ -132,8 +131,7 @@ export const MOCK_JOBS: Job[] = [
     postedDate: Date.now() - 86400000,
     messages: [],
     quotes: [],
-    isPublic: true,
-    associatedItems: []
+    isPublic: true
   },
   {
     id: 'j-open-2',
@@ -148,8 +146,7 @@ export const MOCK_JOBS: Job[] = [
     postedDate: Date.now() - 172800000,
     messages: [],
     quotes: [],
-    isPublic: true,
-    associatedItems: []
+    isPublic: true
   },
   {
     id: 'j-open-3',
@@ -164,8 +161,7 @@ export const MOCK_JOBS: Job[] = [
     postedDate: Date.now(),
     messages: [],
     quotes: [],
-    isPublic: true,
-    associatedItems: []
+    isPublic: true
   }
 ];
 

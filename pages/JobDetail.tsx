@@ -1,8 +1,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { User, UserRole, Job, JobStatus, Quote, FinancialRecord, ShopItem, Message, Review } from '../types';
-import { extractProductInfo } from '../services/geminiService';
+import { User, UserRole, Job, JobStatus, Quote, FinancialRecord, Message, Review } from '../types';
 
 interface JobDetailProps {
   currentUser: User | null;
