@@ -14,7 +14,6 @@ interface JobsProps {
   addReview: (jobId: string, review: Review) => void;
   addFinancialRecord: (record: any) => void;
   onSignup: (data: any, role?: UserRole) => Promise<User | null>;
-  // Fix: Updated onLogin return type to match the implementation in App.tsx
   onLogin: (email: string, password: string) => { user?: User; error?: string };
   viewMode?: 'my-projects' | 'browse';
 }
@@ -132,14 +131,21 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
   };
 
   const handleGuestAccountConversion = async () => {
-    await onSignup({
-      name,
-      email,
-      postcode,
-      password: 'password123' 
-    });
-    setIsCreating(false);
-    navigate('/jobs');
+    try {
+      const result = await onSignup({
+        name,
+        email,
+        postcode,
+        password: 'password123' 
+      });
+      if (result) {
+        setIsCreating(false);
+        navigate('/jobs');
+      }
+    } catch (error: any) {
+      console.error("Guest conversion signup error:", error);
+      alert(`Signup Failed: ${error.message || "Unknown error during guest account creation."}`);
+    }
   };
 
   const inputClass = "w-full bg-white border border-stone-200 rounded-xl p-5 focus:ring-2 focus:ring-salmon/20 focus:border-salmon outline-none transition-all text-base font-medium shadow-sm";
@@ -383,7 +389,6 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
           />
           <button 
             onClick={() => {
-              // Fix: Destructured the result to properly check for success and access the user object
               const result = onLogin(loginEmail, loginPassword);
               if (result.user) {
                 handleFinalSubmit(result.user.id);
@@ -427,7 +432,6 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       const isAvailable = j.status === JobStatus.OPEN;
       if (!isAvailable) return false;
       
-      // If tradesperson and "showAll" is NOT selected, filter by expertise
       if (currentUser?.role === UserRole.TRADESPERSON && !showAllJobs) {
         const categoryMatches = j.category.toLowerCase().trim() === currentUser.tradeType?.toLowerCase().trim();
         const skillMatches = currentUser.skills?.some(s => s.toLowerCase().trim() === j.category.toLowerCase().trim());
@@ -435,7 +439,6 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       }
       return true;
     } else {
-      // My projects view: either I posted it or I am the assigned professional
       return j.homeownerId === currentUser?.id || j.assignedTradespersonId === currentUser?.id;
     }
   });

@@ -86,8 +86,10 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
         setSignupSuccess(result);
         setSignupForm({ name: '', email: '', password: '', confirmPassword: '', postcode: '' });
       }
-    } catch (err) {
-      console.error("Signup Catch:", err);
+    } catch (err: any) {
+      console.error("Signup UI Exception:", err);
+      // Explicit popup box with the error message
+      alert(`Signup Error: ${err.message || "An unexpected error occurred. Please check your internet connection and try again."}`);
     } finally {
       setIsSubmitting(false);
     }

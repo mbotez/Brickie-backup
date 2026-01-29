@@ -177,7 +177,7 @@ export const TradespersonProfile: React.FC<TradespersonProfileProps> = ({ curren
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
                 <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
                   <span className="block text-[8px] font-black text-stone-400 uppercase tracking-widest mb-1">Overall</span>
-                  <span className="text-xl font-display font-black text-stone-900">★ {user.rating || '5.0'}</span>
+                  <span className="text-xl font-display font-black text-stone-900">★ {user.rating ?? 'New'}</span>
                 </div>
                 <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
                   <span className="block text-[8px] font-black text-stone-400 uppercase tracking-widest mb-1">Completed</span>

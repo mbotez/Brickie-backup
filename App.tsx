@@ -16,10 +16,11 @@ import { Directory } from './pages/Directory';
 import { VerifyEmail } from './pages/VerifyEmail';
 import { User, UserRole, Job, JobStatus, FinancialRecord, SupportTicket, Review, Quote, Message } from './types';
 import { supabase } from './services/supabase';
+import { MOCK_USERS } from './services/mockData';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<User[]>(MOCK_USERS);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [financials, setFinancials] = useState<FinancialRecord[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
@@ -28,8 +29,8 @@ export default function App() {
   const fetchData = useCallback(async () => {
     try {
       const [
-        { data: profilesData },
-        { data: jobsData },
+        { data: profilesData, error: profilesError },
+        { data: jobsData, error: jobsError },
         { data: quotesData },
         { data: messagesData },
         { data: financialsData },
@@ -43,23 +44,40 @@ export default function App() {
         supabase.from('support_tickets').select('*')
       ]);
 
-      const formattedUsers: User[] = (profilesData || []).map(u => ({
+      if (profilesError) {
+        console.warn("Profiles load warning:", profilesError.message);
+      }
+
+      const dbUsers: User[] = (profilesData || []).map(u => ({
         ...u,
         role: u.role as UserRole,
-        isVerified: u.is_verified,
-        emailVerified: u.email_verified,
-        avatarUrl: u.avatar_url,
+        isVerified: !!u.is_verified,
+        emailVerified: !!u.email_verified,
+        avatarUrl: u.avatar_url || `https://picsum.photos/200/200?random=${u.id}`,
         tradeType: u.trade_type,
+        skills: Array.isArray(u.skills) ? u.skills : [],
         companiesHouseLink: u.companies_house_link,
         proofOfAddressUrl: u.proof_of_address_url,
-        proofOfIdentityUrl: u.proof_of_identity_url
+        proofOfIdentityUrl: u.proof_of_identity_url,
+        rating: u.rating ?? undefined
       }));
+
+      // Merge Mock Users with DB users to ensure Admin always exists
+      const mergedUsers = [...MOCK_USERS];
+      dbUsers.forEach(dbU => {
+        const existingIdx = mergedUsers.findIndex(m => m.id === dbU.id || m.email?.toLowerCase() === dbU.email?.toLowerCase());
+        if (existingIdx >= 0) {
+          mergedUsers[existingIdx] = dbU;
+        } else {
+          mergedUsers.push(dbU);
+        }
+      });
 
       const formattedJobs: Job[] = (jobsData || []).map(j => ({
         ...j,
         homeownerId: j.homeowner_id,
         status: j.status as JobStatus,
-        postedDate: Number(j.posted_date),
+        posted_date: Number(j.posted_date),
         assignedTradespersonId: j.assigned_tradesperson_id,
         photoUrls: j.photo_urls,
         pendingVariation: j.pending_variation,
@@ -79,14 +97,14 @@ export default function App() {
           }))
       }));
 
-      setUsers(formattedUsers);
+      setUsers(mergedUsers);
       setJobs(formattedJobs);
       setFinancials(financialsData || []);
       setTickets(ticketsData || []);
 
       const savedUserId = localStorage.getItem('brickie_user_id');
       if (savedUserId) {
-        const found = formattedUsers.find(u => u.id === savedUserId);
+        const found = mergedUsers.find(u => u.id === savedUserId);
         if (found) setCurrentUser(found);
       }
     } catch (error) {
@@ -137,27 +155,28 @@ export default function App() {
     const userId = `u${Date.now()}`;
     const newUserRecord = {
       id: userId,
-      name: data.name,
-      email: data.email,
-      password: data.password,
+      name: data.name || "Unknown User",
+      email: data.email || "",
+      password: data.password || "",
       role: role,
       is_verified: role === UserRole.TRADESPERSON ? false : true,
       email_verified: false,
-      avatar_url: `https://picsum.photos/200/200?random=${Date.now()}`,
-      postcode: data.postcode,
+      avatar_url: `https://picsum.photos/200/200?random=${userId}`,
+      postcode: data.postcode || null,
       trade_type: data.tradeType || null,
       skills: Array.isArray(data.skills) ? data.skills : [],
       radius: data.radius || 10,
       location: data.location || 'UK',
-      rating: role === UserRole.TRADESPERSON ? 5.0 : undefined,
+      rating: null, // New users start without a rating
       bio: data.bio || '',
-      companies_house_link: data.companiesHouseLink
+      companies_house_link: data.companiesHouseLink || null
     };
 
     const { error } = await supabase.from('profiles').insert([newUserRecord]);
+    
     if (error) {
-      console.error("Signup error:", error);
-      return null;
+      console.error("Signup Database Error:", error);
+      throw new Error(`Database Error: ${error.message} (Code: ${error.code}). Ensure your 'profiles' table exists and has these columns: id, name, email, password, role, is_verified, email_verified, avatar_url, postcode, trade_type, skills, radius, location, rating, bio, companies_house_link.`);
     }
 
     const newUser: User = {
@@ -166,7 +185,9 @@ export default function App() {
       emailVerified: newUserRecord.email_verified,
       avatarUrl: newUserRecord.avatar_url,
       tradeType: newUserRecord.trade_type,
-      companiesHouseLink: newUserRecord.companies_house_link
+      skills: newUserRecord.skills,
+      companiesHouseLink: newUserRecord.companies_house_link,
+      rating: undefined
     };
 
     setUsers(prev => [newUser, ...prev]);
@@ -174,117 +195,140 @@ export default function App() {
   };
 
   const handleVerifyEmail = async (userId: string): Promise<boolean> => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .update({ email_verified: true })
-      .eq('id', userId)
-      .select()
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ email_verified: true })
+        .eq('id', userId)
+        .select()
+        .single();
 
-    if (error || !data) return false;
+      if (error || !data) {
+        console.error("Verification error:", error);
+        return false;
+      }
 
-    const updatedUser: User = {
-      ...data,
-      role: data.role as UserRole,
-      isVerified: data.is_verified,
-      emailVerified: data.email_verified,
-      avatarUrl: data.avatar_url,
-      tradeType: data.trade_type,
-      companiesHouseLink: data.companies_house_link
-    };
+      const updatedUser: User = {
+        ...data,
+        role: data.role as UserRole,
+        isVerified: !!data.is_verified,
+        emailVerified: !!data.email_verified,
+        avatarUrl: data.avatar_url || `https://picsum.photos/200/200?random=${userId}`,
+        tradeType: data.trade_type,
+        skills: Array.isArray(data.skills) ? data.skills : [],
+        companiesHouseLink: data.companies_house_link,
+        rating: data.rating ?? undefined
+      };
 
-    setUsers(prev => prev.map(u => u.id === userId ? updatedUser : u));
-    // AUTO-LOGIN: Set current user upon successful verification
-    setCurrentUser(updatedUser);
-    return true;
+      setUsers(prev => prev.map(u => u.id === userId ? updatedUser : u));
+      setCurrentUser(updatedUser);
+      return true;
+    } catch (e: any) {
+      console.error("Verification crash:", e);
+      return false;
+    }
   };
 
   const handleUpdateUser = async (updatedUser: User) => {
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        name: updatedUser.name,
-        bio: updatedUser.bio,
-        trade_type: updatedUser.tradeType,
-        location: updatedUser.location,
-        radius: updatedUser.radius,
-        skills: updatedUser.skills,
-        is_verified: updatedUser.isVerified
-      })
-      .eq('id', updatedUser.id);
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          name: updatedUser.name,
+          bio: updatedUser.bio,
+          trade_type: updatedUser.tradeType,
+          location: updatedUser.location,
+          radius: updatedUser.radius,
+          skills: updatedUser.skills,
+          is_verified: updatedUser.isVerified
+        })
+        .eq('id', updatedUser.id);
 
-    if (!error) {
+      if (error) throw error;
+      
       setUsers(prev => prev.map(u => u.id === updatedUser.id ? updatedUser : u));
       if (currentUser?.id === updatedUser.id) setCurrentUser(updatedUser);
+    } catch (e: any) {
+      alert(`Update failed: ${e.message}`);
     }
   };
 
   const handleAddJob = async (job: Job) => {
-    const { error } = await supabase.from('jobs').insert([{
-      id: job.id,
-      homeowner_id: job.homeownerId,
-      title: job.title,
-      description: job.description,
-      location: job.location,
-      postcode: job.postcode,
-      urgency: job.urgency,
-      category: job.category,
-      status: job.status,
-      posted_date: job.postedDate,
-      photo_urls: job.photoUrls
-    }]);
+    try {
+      const { error } = await supabase.from('jobs').insert([{
+        id: job.id,
+        homeowner_id: job.homeownerId,
+        title: job.title,
+        description: job.description,
+        location: job.location,
+        postcode: job.postcode,
+        urgency: job.urgency,
+        category: job.category,
+        status: job.status,
+        posted_date: job.postedDate,
+        photo_urls: job.photoUrls || null
+      }]);
 
-    if (!error) {
+      if (error) throw error;
       setJobs(prev => [job, ...prev]);
+    } catch (e: any) {
+      alert(`Job post failed: ${e.message}`);
     }
   };
 
   const handleUpdateJob = async (updatedJob: Job) => {
-    const { error: jobError } = await supabase
-      .from('jobs')
-      .update({
-        status: updatedJob.status,
-        assigned_tradesperson_id: updatedJob.assignedTradespersonId,
-        description: updatedJob.description,
-        pending_variation: updatedJob.pendingVariation
-      })
-      .eq('id', updatedJob.id);
+    try {
+      const { error: jobError } = await supabase
+        .from('jobs')
+        .update({
+          status: updatedJob.status,
+          assigned_tradesperson_id: updatedJob.assignedTradespersonId,
+          description: updatedJob.description,
+          pending_variation: updatedJob.pendingVariation || null
+        })
+        .eq('id', updatedJob.id);
 
-    if (updatedJob.quotes.length > 0) {
-      await supabase.from('quotes').upsert(
-        updatedJob.quotes.map(q => ({
-          id: q.id,
-          job_id: updatedJob.id,
-          tradesperson_id: q.tradespersonId,
-          labor: q.labor,
-          description: q.description,
-          status: q.status
-        }))
-      );
-    }
+      if (jobError) throw jobError;
 
-    if (updatedJob.messages.length > 0) {
-      await supabase.from('messages').upsert(
-        updatedJob.messages.map(m => ({
-          id: m.id,
-          job_id: updatedJob.id,
-          sender_id: m.senderId,
-          recipient_id: m.recipientId,
-          text: m.text,
-          timestamp: m.timestamp
-        }))
-      );
-    }
+      if (updatedJob.quotes.length > 0) {
+        await supabase.from('quotes').upsert(
+          updatedJob.quotes.map(q => ({
+            id: q.id,
+            job_id: updatedJob.id,
+            tradesperson_id: q.tradespersonId,
+            labor: q.labor,
+            description: q.description,
+            status: q.status
+          }))
+        );
+      }
 
-    if (!jobError) {
+      if (updatedJob.messages.length > 0) {
+        await supabase.from('messages').upsert(
+          updatedJob.messages.map(m => ({
+            id: m.id,
+            job_id: updatedJob.id,
+            sender_id: m.senderId,
+            recipient_id: m.recipientId,
+            text: m.text,
+            timestamp: m.timestamp
+          }))
+        );
+      }
+
       setJobs(prev => prev.map(j => j.id === updatedJob.id ? updatedJob : j));
+    } catch (e: any) {
+      alert(`Update job failed: ${e.message}`);
     }
   };
 
   const handleDeleteJob = async (jobId: string) => {
-    const { error } = await supabase.from('jobs').delete().eq('id', jobId);
-    if (!error) {
+    try {
+      const { error } = await supabase.from('jobs').delete().eq('id', jobId);
+      if (error) throw error;
       setJobs(prev => prev.filter(j => j.id !== jobId));
+    } catch (e: any) {
+      alert(`Delete failed: ${e.message}`);
     }
   };
 
@@ -300,24 +344,30 @@ export default function App() {
   };
 
   const handleResolveTicket = async (ticketId: string) => {
-    const { error } = await supabase.from('support_tickets').update({ status: 'RESOLVED' }).eq('id', ticketId);
-    if (!error) {
+    try {
+      const { error } = await supabase.from('support_tickets').update({ status: 'RESOLVED' }).eq('id', ticketId);
+      if (error) throw error;
       setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status: 'RESOLVED' } : t));
+    } catch (e: any) {
+      alert(`Ticket update failed: ${e.message}`);
     }
   };
 
   const handleAddFinancialRecord = async (record: FinancialRecord) => {
-    const { error } = await supabase.from('financial_records').insert([{
-      id: record.id,
-      tradesperson_id: record.tradespersonId,
-      type: record.type,
-      amount: record.amount,
-      category: record.category,
-      date: record.date,
-      description: record.description
-    }]);
-    if (!error) {
+    try {
+      const { error } = await supabase.from('financial_records').insert([{
+        id: record.id,
+        tradesperson_id: record.tradespersonId,
+        type: record.type,
+        amount: record.amount,
+        category: record.category,
+        date: record.date,
+        description: record.description
+      }]);
+      if (error) throw error;
       setFinancials(prev => [...prev, record]);
+    } catch (e: any) {
+      alert(`Finance log failed: ${e.message}`);
     }
   };
 

@@ -92,8 +92,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
         setShowSignup(false);
         setSignupStep(1);
       }
-    } catch (error) {
-       console.error("Dashboard signup unexpected error:", error);
+    } catch (error: any) {
+       console.error("Dashboard signup error:", error);
+       alert(`Signup Failed: ${error.message || "An unknown error occurred. Please try again."}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -548,7 +549,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
                           handleFinalSignup();
                         }
                      }}
-                     className="bg-stone-900 text-white px-12 py-5 rounded-xl font-bold uppercase tracking-widest text-[10px] hover:bg-stone-800 transition-all shadow-xl disabled:opacity-50 flex items-center gap-3"
+                     className="bg-stone-900 text-white px-12 py-5 rounded-xl font-bold uppercase tracking-widest text-[10px] hover:bg-stone-800 transition-all shadow-xl disabled:opacity-50 flex items-center justify-center gap-3"
                    >
                      {isSubmitting && <div className="w-3 h-3 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>}
                      {signupStep === 3 ? 'Create Account' : 'Continue'}

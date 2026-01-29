@@ -73,7 +73,7 @@ export const Directory: React.FC<DirectoryProps> = ({ users }) => {
               <p className="text-salmon font-black text-[10px] uppercase tracking-[0.2em] mt-1 mb-4">{pro.tradeType || 'General Pro'}</p>
               
               <div className="flex gap-4 mb-6">
-                <div className="bg-stone-50 px-4 py-2 rounded-xl text-[10px] font-black text-stone-900">★ {pro.rating || '5.0'}</div>
+                <div className="bg-stone-50 px-4 py-2 rounded-xl text-[10px] font-black text-stone-900">★ {pro.rating ?? 'New'}</div>
                 <div className="bg-stone-50 px-4 py-2 rounded-xl text-[10px] font-black text-stone-400">{pro.location || 'London'}</div>
               </div>
               
