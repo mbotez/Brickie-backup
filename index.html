@@ -60,65 +60,68 @@
         }
       }
     </script>
+    <style>
+      body {
+        background-color: #FDFCF0;
+        color: #44403c;
+      }
+      #root {
+        background-color: #FAF9F6;
+        min-height: 100vh;
+      }
+      .input-cream {
+        background-color: #FAF9F6 !important;
+        border: 1px solid #E7E5E4 !important;
+        border-radius: 1rem !important;
+        font-weight: 500 !important;
+      }
+      .input-cream:focus {
+        border-color: #E9967A !important;
+        background-color: #fff !important;
+      }
+      .btn-salmon {
+        background-color: #E9967A;
+        color: white;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-radius: 0.5rem;
+        padding: 0.875rem 1.75rem;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .btn-salmon:hover {
+        background-color: #d1866d;
+        transform: translateY(-1px);
+        box-shadow: 0 10px 20px -5px rgba(233, 150, 122, 0.3);
+      }
+      
+      .splash-blob {
+        position: absolute;
+        filter: blur(50px);
+        border-radius: 50%;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0.3;
+      }
+    </style>
   <script type="importmap">
 {
   "imports": {
-    "react-router-dom": "https://aistudiocdn.com/react-router-dom@^7.10.1",
-    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.31.0",
-    "react/": "https://aistudiocdn.com/react@^19.2.1/",
-    "react": "https://aistudiocdn.com/react@^19.2.1",
-    "recharts": "https://aistudiocdn.com/recharts@^3.5.1",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
-    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2"
+    "react/": "https://esm.sh/react@^19.2.4/",
+    "react": "https://esm.sh/react@^19.2.4",
+    "@google/genai": "https://esm.sh/@google/genai@^1.38.0",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^5.1.2",
+    "vite": "https://esm.sh/vite@^7.3.1",
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@^2.93.3",
+    "recharts": "https://esm.sh/recharts@^3.7.0",
+    "react-router-dom": "https://esm.sh/react-router-dom@^7.13.0"
   }
 }
 </script>
-<style>
-  body {
-    background-color: #FDFCF0;
-    color: #44403c;
-  }
-  #root {
-    background-color: #FAF9F6;
-    min-height: 100vh;
-  }
-  .input-cream {
-    background-color: #FAF9F6 !important;
-    border: 1px solid #E7E5E4 !important;
-    border-radius: 1rem !important;
-    font-weight: 500 !important;
-  }
-  .input-cream:focus {
-    border-color: #E9967A !important;
-    background-color: #fff !important;
-  }
-  .btn-salmon {
-    background-color: #E9967A;
-    color: white;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    border-radius: 0.5rem;
-    padding: 0.875rem 1.75rem;
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  .btn-salmon:hover {
-    background-color: #d1866d;
-    transform: translateY(-1px);
-    box-shadow: 0 10px 20px -5px rgba(233, 150, 122, 0.3);
-  }
-  
-  .splash-blob {
-    position: absolute;
-    filter: blur(50px);
-    border-radius: 50%;
-    z-index: 5;
-    pointer-events: none;
-    opacity: 0.3;
-  }
-</style>
 </head>
   <body class="selection:bg-salmon-100 selection:text-salmon-900">
     <div id="root"></div>
+    <script type="module" src="index.tsx"></script>
   </body>
 </html>
