@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { User, UserRole, Job, JobStatus } from '../types';
+import { User, UserRole, Job, JobStatus, Review } from '../types';
 import { Link, useLocation, useParams, useNavigate } from 'react-router-dom';
 import { JobDetail } from './JobDetail';
 
@@ -10,12 +10,16 @@ interface JobsProps {
   jobs: Job[];
   addJob: (job: Job) => void;
   updateJob: (job: Job) => void;
+  deleteJob: (jobId: string) => void;
+  addReview: (jobId: string, review: Review) => void;
   addFinancialRecord: (record: any) => void;
   onSignup: (data: any, role?: UserRole) => Promise<User | null>;
+  // Fix: Updated onLogin return type to match the implementation in App.tsx
+  onLogin: (email: string, password: string) => { user?: User; error?: string };
   viewMode?: 'my-projects' | 'browse';
 }
 
-export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, updateJob, addFinancialRecord, onSignup, viewMode = 'my-projects' }) => {
+export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, updateJob, deleteJob, addReview, addFinancialRecord, onSignup, onLogin, viewMode = 'my-projects' }) => {
   const { id: selectedJobId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -30,9 +34,15 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
   
   // Wizard Form Data
   const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [additionalDetails, setAdditionalDetails] = useState('');
+  const [selectedPhotos, setSelectedPhotos] = useState<FileList | null>(null);
   const [postcode, setPostcode] = useState(currentUser?.postcode || '');
   const [email, setEmail] = useState(currentUser?.email || '');
   const [name, setName] = useState(currentUser?.name || '');
+
+  // Wizard Login Data
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
 
   useEffect(() => {
     if (location.state && (location.state as any).openWizard) {
@@ -48,6 +58,8 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     setIsSelectingCategory(false);
     setWizardStep(1);
     setAnswers({});
+    setAdditionalDetails('');
+    setSelectedPhotos(null);
     setGuestAccountNudge(false);
     setShowGuestForm(false);
   };
@@ -58,6 +70,8 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     setWizardStep(1);
     setActiveCategory('');
     setAnswers({});
+    setAdditionalDetails('');
+    setSelectedPhotos(null);
     setGuestAccountNudge(false);
     navigate('/');
   };
@@ -70,15 +84,26 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     }
   };
 
-  const handleFinalSubmit = () => {
+  const handleFinalSubmit = (userIdOverride?: string) => {
     const descParts = Object.entries(answers).map(([q, a]) => {
       const val = Array.isArray(a) ? a.join(', ') : (a === true ? 'Yes' : (a === false ? 'No' : a));
       return `${q}: ${val}`;
     });
 
+    if (additionalDetails) {
+      descParts.push(`Additional Info: ${additionalDetails}`);
+    }
+
+    const photoUrls: string[] = [];
+    if (selectedPhotos) {
+      for (let i = 0; i < selectedPhotos.length; i++) {
+        photoUrls.push(URL.createObjectURL(selectedPhotos[i]));
+      }
+    }
+
     const newJob: Job = {
       id: `j${Date.now()}`,
-      homeownerId: currentUser?.id || 'guest',
+      homeownerId: userIdOverride || currentUser?.id || 'guest',
       title: `${activeCategory} Project`,
       description: descParts.join('. ') || `New ${activeCategory} project.`,
       location: postcode.toUpperCase().startsWith('SW') ? 'London' : 'UK',
@@ -89,12 +114,13 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       postedDate: Date.now(),
       messages: [],
       quotes: [],
-      associatedItems: []
+      associatedItems: [],
+      photoUrls: photoUrls.length > 0 ? photoUrls : undefined
     };
     
     addJob(newJob);
 
-    if (!currentUser) {
+    if (!userIdOverride && !currentUser) {
       if (showGuestForm) {
         setWizardStep(3);
         setGuestAccountNudge(true);
@@ -120,10 +146,12 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
   const labelClass = "text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1 mb-2 block";
 
   const renderDiagnosticForm = () => {
+    let tradeSpecific = null;
+
     switch (activeCategory) {
       case 'Painting':
-        return (
-          <div className="space-y-8 animate-fade-in">
+        tradeSpecific = (
+          <div className="space-y-8">
             <div className="space-y-4">
               <label className={labelClass}>Where do you need painting?</label>
               <div className="flex gap-4">
@@ -165,9 +193,10 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
             )}
           </div>
         );
+        break;
       case 'Plastering':
-        return (
-          <div className="space-y-8 animate-fade-in">
+        tradeSpecific = (
+          <div className="space-y-8">
             <div className="space-y-4">
               <label className={labelClass}>Where do you need plastering?</label>
               <div className="flex gap-4">
@@ -212,9 +241,10 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
             )}
           </div>
         );
+        break;
       case 'Flooring':
-        return (
-          <div className="space-y-8 animate-fade-in">
+        tradeSpecific = (
+          <div className="space-y-8">
              <div className="space-y-2">
               <label className={labelClass}>How many rooms to re-floor?</label>
               <select className={inputClass} onChange={e => setAnswers({...answers, "Room Count": e.target.value})}>
@@ -239,19 +269,12 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
                   ))}
                </div>
             </div>
-            <div className="space-y-2">
-               <label className={labelClass}>Give us a few more details:</label>
-               <textarea 
-                  className={`${inputClass} h-32 resize-none`} 
-                  placeholder="I'd like to remove the living room carpet and replace it with houndstooth parquet"
-                  onChange={e => setAnswers({...answers, "Details": e.target.value})}
-               ></textarea>
-            </div>
           </div>
         );
+        break;
       case 'Carpentry':
-        return (
-          <div className="space-y-8 animate-fade-in">
+        tradeSpecific = (
+          <div className="space-y-8">
             <div className="space-y-4">
                <label className={labelClass}>What do you need help with?</label>
                <div className="grid grid-cols-1 gap-3">
@@ -266,19 +289,57 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
                   ))}
                </div>
             </div>
-            <div className="space-y-2">
-               <label className={labelClass}>Give us a few more details:</label>
-               <textarea 
-                  className={`${inputClass} h-32 resize-none`} 
-                  placeholder="I would like to mount two cabinets in the kitchen and replace the bathroom window"
-                  onChange={e => setAnswers({...answers, "Details": e.target.value})}
-               ></textarea>
-            </div>
           </div>
         );
+        break;
       default:
-        return <div className="py-20 text-center text-stone-300 font-black uppercase tracking-widest">Trade wizard under development.</div>;
+        tradeSpecific = <div className="py-10 text-center text-stone-300 font-black uppercase tracking-widest text-[10px]">Capturing diagnostic data...</div>;
+        break;
     }
+
+    return (
+      <div className="space-y-12 animate-fade-in">
+        {tradeSpecific}
+
+        {/* Common Fields for All Trades */}
+        <div className="space-y-10 pt-8 border-t border-stone-100">
+           <div className="space-y-3">
+             <label className={labelClass}>Any other details you'd like us to know about your project?</label>
+             <textarea 
+               className={`${inputClass} h-32 resize-none`} 
+               placeholder="Describe your project, any quirks, or specific timing requirements..."
+               value={additionalDetails}
+               onChange={e => setAdditionalDetails(e.target.value)}
+             ></textarea>
+           </div>
+
+           <div className="space-y-4">
+             <label className={labelClass}>Optional: Add photos</label>
+             <div className="relative">
+                <input 
+                  type="file" 
+                  multiple 
+                  className="hidden" 
+                  id="wizard-photo-upload" 
+                  onChange={e => setSelectedPhotos(e.target.files)}
+                />
+                <label 
+                  htmlFor="wizard-photo-upload" 
+                  className="flex flex-col items-center justify-center gap-3 p-10 bg-white border-2 border-dashed border-stone-100 rounded-[2.5rem] cursor-pointer hover:border-salmon hover:bg-salmon/5 transition-all group"
+                >
+                  <div className="w-16 h-16 bg-stone-50 rounded-2xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">📸</div>
+                  <p className="text-sm font-bold text-stone-900">
+                    {selectedPhotos && selectedPhotos.length > 0 ? `${selectedPhotos.length} photos selected` : 'Click to select photos'}
+                  </p>
+                  <p className="text-[10px] font-black text-salmon uppercase tracking-widest text-center px-4">
+                    Picture will help get you a faster, more accurate quote
+                  </p>
+                </label>
+             </div>
+           </div>
+        </div>
+      </div>
+    );
   };
 
   const renderAuthGate = () => (
@@ -296,7 +357,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
           <input type="text" placeholder="Full Name" className={inputClass} value={name} onChange={e => setName(e.target.value)} />
           <input type="email" placeholder="Email Address" className={inputClass} value={email} onChange={e => setEmail(e.target.value)} />
           <input type="text" placeholder="Postcode" className={inputClass} value={postcode} onChange={e => setPostcode(e.target.value)} />
-          <button onClick={handleFinalSubmit} disabled={!email || !postcode || !name} className="w-full bg-salmon text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl disabled:opacity-50 mt-4">Post Project</button>
+          <button onClick={() => handleFinalSubmit()} disabled={!email || !postcode || !name} className="w-full bg-salmon text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl disabled:opacity-50 mt-4">Post Project</button>
         </div>
       )}
     </div>
@@ -306,9 +367,34 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     <div className="space-y-8 text-center animate-fade-in py-10">
        <h3 className="text-3xl font-display font-bold text-stone-900 uppercase tracking-tighter">Welcome Back</h3>
        <div className="max-w-sm mx-auto space-y-4">
-          <input type="email" placeholder="Email" className={inputClass} defaultValue="sarah@example.com" />
-          <input type="password" placeholder="Password" className={inputClass} defaultValue="••••••••" />
-          <button onClick={() => { handleFinalSubmit(); }} className="w-full bg-salmon text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl">Sign In & Submit</button>
+          <input 
+            type="email" 
+            placeholder="Email" 
+            className={inputClass} 
+            value={loginEmail}
+            onChange={e => setLoginEmail(e.target.value)}
+          />
+          <input 
+            type="password" 
+            placeholder="Password" 
+            className={inputClass} 
+            value={loginPassword}
+            onChange={e => setLoginPassword(e.target.value)}
+          />
+          <button 
+            onClick={() => {
+              // Fix: Destructured the result to properly check for success and access the user object
+              const result = onLogin(loginEmail, loginPassword);
+              if (result.user) {
+                handleFinalSubmit(result.user.id);
+              } else {
+                alert(result.error || "Invalid email or password. Please try again.");
+              }
+            }} 
+            className="w-full bg-salmon text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl"
+          >
+            Sign In & Submit
+          </button>
        </div>
     </div>
   );
@@ -329,6 +415,13 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     </div>
   );
 
+  const formatStatus = (status: string) => {
+    if (!status) return 'Unknown';
+    return status.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase());
+  };
+
+  const isCompleted = (status: JobStatus) => status === JobStatus.COMPLETED || status === JobStatus.PAID;
+
   const filteredJobs = jobs.filter(j => {
     if (viewMode === 'browse') {
       const isAvailable = j.status === JobStatus.OPEN;
@@ -347,6 +440,9 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     }
   });
 
+  const activeProjects = filteredJobs.filter(j => !isCompleted(j.status));
+  const completedProjects = filteredJobs.filter(j => isCompleted(j.status));
+
   if (!currentUser && viewMode === 'my-projects' && !isCreating && !selectedJobId) {
     return (
       <div className="max-w-4xl mx-auto text-center py-40 animate-fade-in">
@@ -361,6 +457,30 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       </div>
     );
   }
+
+  const renderJobCard = (job: Job) => (
+    <Link to={`/jobs/${job.id}`} key={job.id} className="bg-white rounded-[2.5rem] p-10 border border-stone-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all group">
+      <div className="flex justify-between items-start mb-6">
+        <div className="space-y-1">
+          <span className="text-[9px] font-black text-salmon uppercase tracking-widest">{job.category}</span>
+          <h3 className="font-display font-bold text-stone-900 text-xl uppercase tracking-tight group-hover:text-salmon transition-colors">{job.title}</h3>
+        </div>
+        <span className={`px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest ${isCompleted(job.status) ? 'bg-green-50 text-green-600' : 'bg-stone-50 text-stone-400'}`}>
+          {formatStatus(job.status)}
+        </span>
+      </div>
+      {job.photoUrls && job.photoUrls.length > 0 && (
+        <div className="mb-4 aspect-video rounded-xl overflow-hidden border border-stone-50 bg-stone-50">
+          <img src={job.photoUrls[0]} className="w-full h-full object-cover" alt="" />
+        </div>
+      )}
+      <p className="text-stone-500 text-xs italic line-clamp-2">"{job.description}"</p>
+      <div className="flex justify-between items-center mt-8 pt-6 border-t border-stone-50">
+          <span className="text-[10px] font-black text-stone-300 uppercase tracking-widest">{job.postcode}</span>
+          <span className="text-[10px] font-black text-salmon uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">View Project &rarr;</span>
+      </div>
+    </Link>
+  );
 
   return (
     <div className="max-w-[1400px] mx-auto pb-20 px-4">
@@ -391,43 +511,79 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
         </div>
       )}
 
-      {selectedJobId ? <JobDetail currentUser={currentUser} users={users} jobs={jobs} updateJob={updateJob} addFinancialRecord={addFinancialRecord} /> : (
-        <>
-          {filteredJobs.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-               {filteredJobs.map(job => (
-                 <Link to={`/jobs/${job.id}`} key={job.id} className="bg-white rounded-[2.5rem] p-10 border border-stone-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all group">
-                    <div className="flex justify-between items-start mb-6">
-                      <div className="space-y-1">
-                        <span className="text-[9px] font-black text-salmon uppercase tracking-widest">{job.category}</span>
-                        <h3 className="font-display font-bold text-stone-900 text-xl uppercase tracking-tight group-hover:text-salmon transition-colors">{job.title}</h3>
-                      </div>
-                      <span className="bg-stone-50 text-stone-400 px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest">{job.status}</span>
-                    </div>
-                    <p className="text-stone-500 text-xs italic line-clamp-2">"{job.description}"</p>
-                    <div className="flex justify-between items-center mt-8 pt-6 border-t border-stone-50">
-                       <span className="text-[10px] font-black text-stone-300 uppercase tracking-widest">{job.postcode}</span>
-                       <span className="text-[10px] font-black text-salmon uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">View Project &rarr;</span>
-                    </div>
-                 </Link>
-               ))}
-            </div>
+      {selectedJobId ? (
+        <JobDetail 
+          currentUser={currentUser} 
+          users={users} 
+          jobs={jobs} 
+          updateJob={updateJob} 
+          onDeleteJob={deleteJob} 
+          addReview={addReview} 
+          addFinancialRecord={addFinancialRecord} 
+        />
+      ) : (
+        <div className="space-y-16">
+          {viewMode === 'my-projects' ? (
+            <>
+              {/* Active Jobs Section */}
+              <div className="space-y-8">
+                <div className="flex items-center gap-4">
+                  <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-[0.3em]">Active jobs</h3>
+                  <div className="flex-1 h-px bg-stone-100"></div>
+                </div>
+                {activeProjects.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {activeProjects.map(renderJobCard)}
+                  </div>
+                ) : (
+                  <div className="py-20 text-center bg-white rounded-[3rem] border border-stone-100 border-dashed">
+                    <p className="text-sm font-medium text-stone-300 italic">No active jobs at the moment.</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Completed Jobs Section */}
+              <div className="space-y-8">
+                <div className="flex items-center gap-4">
+                  <h3 className="text-[10px] font-black text-stone-400 uppercase tracking-[0.3em]">Completed jobs</h3>
+                  <div className="flex-1 h-px bg-stone-100"></div>
+                </div>
+                {completedProjects.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {completedProjects.map(renderJobCard)}
+                  </div>
+                ) : (
+                  <div className="py-20 text-center bg-white rounded-[3rem] border border-stone-100 border-dashed">
+                    <p className="text-sm font-medium text-stone-300 italic">No jobs yet completed</p>
+                  </div>
+                )}
+              </div>
+            </>
           ) : (
-            <div className="py-40 text-center bg-white rounded-[3rem] border border-stone-100 border-dashed">
-              <p className="text-xl text-stone-300 font-display font-black uppercase tracking-tighter mb-4">No jobs match the current criteria</p>
-              {viewMode === 'browse' && currentUser?.role === UserRole.TRADESPERSON && !showAllJobs && (
-                <button onClick={() => setShowAllJobs(true)} className="text-xs font-black text-salmon uppercase tracking-widest hover:underline">See all marketplace leads</button>
+            <>
+              {filteredJobs.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                   {filteredJobs.map(renderJobCard)}
+                </div>
+              ) : (
+                <div className="py-40 text-center bg-white rounded-[3rem] border border-stone-100 border-dashed">
+                  <p className="text-xl text-stone-300 font-display font-black uppercase tracking-tighter mb-4">No jobs match the current criteria</p>
+                  {viewMode === 'browse' && currentUser?.role === UserRole.TRADESPERSON && !showAllJobs && (
+                    <button onClick={() => setShowAllJobs(true)} className="text-xs font-black text-salmon uppercase tracking-widest hover:underline">See all marketplace leads</button>
+                  )}
+                </div>
               )}
-            </div>
+            </>
           )}
-        </>
+        </div>
       )}
 
+      {/* Select Category Modal */}
       {isSelectingCategory && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={resetForm}></div>
           <div className="relative bg-white rounded-[3rem] w-full max-w-4xl p-12 shadow-2xl animate-slide-up">
-            <h3 className="text-4xl font-display font-bold text-stone-900 uppercase tracking-tighter mb-10">Select a Trade</h3>
+            <h3 className="text-4xl font-display font-black text-stone-900 uppercase tracking-tighter mb-10">Select a Trade</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-6">
               {['Painting', 'Plastering', 'Kitchen', 'Flooring', 'Tiling', 'Carpentry'].map(cat => (
                 <button key={cat} onClick={() => startWizard(cat)} className="p-10 rounded-[2rem] border border-stone-50 bg-stone-50 hover:bg-white hover:border-salmon transition-all text-xs font-black uppercase tracking-widest text-stone-500 hover:text-salmon flex items-center justify-center gap-4">
@@ -439,6 +595,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
         </div>
       )}
 
+      {/* Wizard Modal */}
       {isCreating && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={resetForm}></div>

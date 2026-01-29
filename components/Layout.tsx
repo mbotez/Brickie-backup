@@ -8,7 +8,7 @@ interface LayoutProps {
   users: User[];
   onSwitchUser: (userId: string | null) => void;
   onSignup: (data: any, role: UserRole) => Promise<User | null>;
-  onLogin: (email: string, password: string) => boolean;
+  onLogin: (email: string, password: string) => { user?: User; error?: string };
   children: React.ReactNode;
 }
 
@@ -17,6 +17,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
   const [isSignupOpen, setIsSignupOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [signupSuccess, setSignupSuccess] = useState<User | null>(null);
   
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [signupForm, setSignupForm] = useState({
@@ -30,11 +31,9 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Handle triggered login from other pages
   useEffect(() => {
     if (location.state?.triggerLogin) {
       setIsLoginOpen(true);
-      // Clean up state to prevent modal re-opening on back/refresh
       window.history.replaceState({}, document.title);
     }
     if (location.state?.triggerSignup) {
@@ -49,6 +48,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
 
   const navItems = [
     { name: 'My projects', path: '/jobs' },
+    { name: 'Find a Professional', path: '/directory' },
     ...(currentUser?.role === UserRole.TRADESPERSON ? [{ name: 'Browse jobs', path: '/browse' }] : []),
     { name: 'Resources', path: '#', dropdown: true },
     { name: 'How it works', path: '/how-it-works' },
@@ -57,12 +57,12 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const success = onLogin(loginForm.email, loginForm.password);
-    if (success) {
+    const result = onLogin(loginForm.email, loginForm.password);
+    if (result.user) {
       setIsLoginOpen(false);
       setLoginForm({ email: '', password: '' });
     } else {
-      alert("Invalid email or password.");
+      alert(result.error || "Invalid email or password.");
     }
   };
 
@@ -72,13 +72,22 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
       alert("Passwords do not match!");
       return;
     }
+    
     setIsSubmitting(true);
     try {
-      const result = await onSignup(signupForm, UserRole.HOMEOWNER);
+      const result = await onSignup({
+        name: signupForm.name,
+        email: signupForm.email,
+        password: signupForm.password,
+        postcode: signupForm.postcode
+      }, UserRole.HOMEOWNER);
+
       if (result) {
-        setIsSignupOpen(false);
+        setSignupSuccess(result);
         setSignupForm({ name: '', email: '', password: '', confirmPassword: '', postcode: '' });
       }
+    } catch (err) {
+      console.error("Signup Catch:", err);
     } finally {
       setIsSubmitting(false);
     }
@@ -232,40 +241,81 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
 
       {isSignupOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => !isSubmitting && setIsSignupOpen(false)}></div>
-          <div className="relative bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md p-10 animate-slide-up">
-            <div className="flex justify-between items-center mb-8">
-              <h2 className="text-2xl font-display font-bold text-stone-900 uppercase tracking-tight text-salmon">Join Brickie</h2>
-              <button onClick={() => !isSubmitting && setIsSignupOpen(false)} className="text-stone-300 hover:text-stone-900 text-4xl leading-none font-light">&times;</button>
-            </div>
-            
-            <form onSubmit={handleSignupSubmit} className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Full Name</label>
-                <input type="text" required className={inputClass} value={signupForm.name} onChange={e => setSignupForm({...signupForm, name: e.target.value})} placeholder="e.g. Jane Doe" />
+          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => { if(!isSubmitting) { setIsSignupOpen(false); setSignupSuccess(null); } }}></div>
+          <div className="relative bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md p-10 animate-slide-up overflow-hidden">
+            {signupSuccess ? (
+              <div className="text-center space-y-8 py-4 animate-fade-in">
+                <div className="w-20 h-20 bg-salmon/10 text-salmon rounded-full flex items-center justify-center text-4xl mx-auto mb-2">✉️</div>
+                <div className="space-y-2">
+                  <h2 className="text-3xl font-display font-bold text-stone-900 uppercase tracking-tight">Check your email</h2>
+                  <p className="text-stone-500 font-medium italic">We've sent a confirmation link to <br/><strong>{signupSuccess.email}</strong>.</p>
+                </div>
+                
+                <div className="bg-stone-50 p-6 rounded-2xl border border-dashed border-stone-200 text-left">
+                  <p className="text-[9px] font-black text-stone-400 uppercase tracking-widest mb-3">Developer Preview Simulation</p>
+                  <p className="text-xs text-stone-600 mb-4 font-medium italic">In a real app, you would click the link in your inbox. For this MVP, you can trigger the confirmation here:</p>
+                  <button 
+                    onClick={() => {
+                      setIsSignupOpen(false);
+                      setSignupSuccess(null);
+                      navigate(`/verify/${signupSuccess.id}`);
+                    }}
+                    className="w-full bg-white text-salmon border border-salmon px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-salmon hover:text-white transition-all shadow-sm"
+                  >
+                    Simulate Clicking Email Link
+                  </button>
+                </div>
+
+                <button 
+                  onClick={() => { setIsSignupOpen(false); setSignupSuccess(null); }}
+                  className="text-stone-300 hover:text-stone-900 text-[10px] font-black uppercase tracking-widest transition-colors"
+                >
+                  Close Window
+                </button>
               </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">E-mail</label>
-                <input type="email" required className={inputClass} value={signupForm.email} onChange={e => setSignupForm({...signupForm, email: e.target.value})} placeholder="you@example.com" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Password</label>
-                <input type="password" required className={inputClass} value={signupForm.password} onChange={e => setSignupForm({...signupForm, password: e.target.value})} />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Confirm Password</label>
-                <input type="password" required className={inputClass} value={signupForm.confirmPassword} onChange={e => setSignupForm({...signupForm, confirmPassword: e.target.value})} />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Postcode</label>
-                <input type="text" required className={inputClass} value={signupForm.postcode} onChange={e => setSignupForm({...signupForm, postcode: e.target.value})} placeholder="e.g. SW1A 1AA" />
-              </div>
-              
-              <button type="submit" disabled={isSubmitting} className="w-full bg-salmon text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:bg-salmon-600 transition-colors mt-4 flex items-center justify-center gap-3">
-                {isSubmitting && <div className="w-3 h-3 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>}
-                Create Account
-              </button>
-            </form>
+            ) : (
+              <>
+                <div className="flex justify-between items-center mb-8">
+                  <h2 className="text-2xl font-display font-bold text-stone-900 uppercase tracking-tight text-salmon">Join Brickie</h2>
+                  <button onClick={() => !isSubmitting && setIsSignupOpen(false)} className="text-stone-300 hover:text-stone-900 text-4xl leading-none font-light">&times;</button>
+                </div>
+                
+                <form onSubmit={handleSignupSubmit} className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Full Name</label>
+                    <input type="text" required className={inputClass} value={signupForm.name} onChange={e => setSignupForm({...signupForm, name: e.target.value})} placeholder="e.g. Jane Doe" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">E-mail</label>
+                    <input type="email" required className={inputClass} value={signupForm.email} onChange={e => setSignupForm({...signupForm, email: e.target.value})} placeholder="you@example.com" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Password</label>
+                    <input type="password" required className={inputClass} value={signupForm.password} onChange={e => setSignupForm({...signupForm, password: e.target.value})} />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Confirm Password</label>
+                    <input type="password" required className={inputClass} value={signupForm.confirmPassword} onChange={e => setSignupForm({...signupForm, confirmPassword: e.target.value})} />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Postcode</label>
+                    <input type="text" required className={inputClass} value={signupForm.postcode} onChange={e => setSignupForm({...signupForm, postcode: e.target.value})} placeholder="e.g. SW1A 1AA" />
+                  </div>
+                  
+                  <button 
+                    type="submit" 
+                    disabled={isSubmitting} 
+                    className={`w-full ${isSubmitting ? 'bg-salmon/50' : 'bg-salmon'} text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:bg-salmon-600 transition-colors mt-4 flex items-center justify-center gap-3`}
+                  >
+                    {isSubmitting && <div className="w-3 h-3 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>}
+                    {isSubmitting ? 'Saving...' : 'Create Account'}
+                  </button>
+                  <div className="pt-4 text-center">
+                    <button type="button" onClick={() => { setIsSignupOpen(false); setIsLoginOpen(true); }} className="text-[10px] font-black text-stone-400 uppercase tracking-widest hover:text-salmon">Already have an account? Log in</button>
+                  </div>
+                </form>
+              </>
+            )}
           </div>
         </div>
       )}

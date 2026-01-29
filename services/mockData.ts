@@ -4,12 +4,23 @@ import { User, UserRole, Job, JobStatus, FinancialRecord, SupportTicket } from '
 // Mock Users
 export const MOCK_USERS: User[] = [
   {
+    id: 'admin_1',
+    name: 'Admin User',
+    email: 'mv.botez@gmail.com',
+    password: 'pass123',
+    role: UserRole.ADMIN,
+    isVerified: true,
+    emailVerified: true,
+    avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Admin'
+  },
+  {
     id: 'h3',
     name: 'Sarah Stone',
     email: 'sarah@example.com',
     password: 'pass123',
     role: UserRole.HOMEOWNER,
     isVerified: true,
+    emailVerified: true,
     avatarUrl: 'https://picsum.photos/100/100?random=11',
     location: 'Bristol, UK',
     postcode: 'SW1A 1AA'
@@ -21,6 +32,7 @@ export const MOCK_USERS: User[] = [
     password: 'pass123',
     role: UserRole.TRADESPERSON,
     isVerified: true,
+    emailVerified: true,
     tradeType: 'Carpenter',
     skills: ['Carpentry', 'Flooring', 'Kitchen'],
     radius: 10,
@@ -37,6 +49,7 @@ export const MOCK_USERS: User[] = [
     password: 'pass123',
     role: UserRole.TRADESPERSON,
     isVerified: true,
+    emailVerified: true,
     tradeType: 'Multi-Skilled Finisher',
     skills: ['Painting', 'Plastering', 'Flooring'],
     radius: 15,
@@ -53,6 +66,7 @@ export const MOCK_USERS: User[] = [
     password: 'pass123',
     role: UserRole.TRADESPERSON,
     isVerified: true,
+    emailVerified: true,
     tradeType: 'Decorator & Floor Specialist',
     skills: ['Painting', 'Flooring'],
     radius: 12,

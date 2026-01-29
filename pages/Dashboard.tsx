@@ -14,15 +14,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
   const [showSignup, setShowSignup] = useState(false);
   const [showStandards, setShowStandards] = useState(false);
   const [signupStep, setSignupStep] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [signupData, setSignupData] = useState({
     firstName: '',
     lastName: '',
     companyName: '',
     companyNumber: '',
+    companiesHouseLink: '',
     email: '',
-    password: 'password123',
+    password: '',
     phone: '',
     website: '',
     street: '',
@@ -31,26 +31,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
     isSameAddress: true,
     opPostcode: '',
     radius: 3,
-    skills: {} as Record<string, string>
+    skills: {} as Record<string, string>,
+    proofOfAddress: null as File | null,
+    proofOfIdentity: null as File | null
   });
 
   const trades = [
-    "Interior painting",
-    "Exterior painting",
-    "Wallpapering",
+    "Painting",
     "Plastering",
+    "Kitchen",
+    "Flooring",
     "Tiling",
-    "Floor fitting",
-    "Drywall",
-    "Rewiring/Electrical Works"
+    "Carpentry",
+    "Electrical",
+    "Plumbing",
+    "Landscaping"
   ];
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchTerm.trim()) {
-      navigate('/jobs', { state: { openWizard: true, initialDescription: searchTerm, initialCategory: 'General' } });
-    }
-  };
 
   const handleSkillToggle = (trade: string) => {
     setSignupData(prev => {
@@ -72,6 +68,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
   };
 
   const handleFinalSignup = async () => {
+    if (!signupData.email || !signupData.password || !signupData.basePostcode) {
+      alert("Please fill in required fields: Email, Password, and Postcode.");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const result = await onSignup({
@@ -79,14 +80,20 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
         email: signupData.email,
         password: signupData.password,
         postcode: signupData.basePostcode,
-        tradeType: Object.keys(signupData.skills)[0] || 'Tradesperson',
+        tradeType: Object.keys(signupData.skills)[0] || 'General Tradesperson',
         skills: Object.keys(signupData.skills),
-        radius: signupData.radius
+        radius: signupData.radius,
+        bio: `Professional tradesperson serving ${signupData.town || 'the local area'}.`,
+        location: signupData.town || 'London',
+        companiesHouseLink: signupData.companiesHouseLink
       }, UserRole.TRADESPERSON);
 
       if (result) {
         setShowSignup(false);
+        setSignupStep(1);
       }
+    } catch (error) {
+       console.error("Dashboard signup unexpected error:", error);
     } finally {
       setIsSubmitting(false);
     }
@@ -151,93 +158,109 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
     </svg>
   );
 
-  const HeroSection = () => (
-    <div className="relative overflow-hidden rounded-[2.5rem] bg-cream-100/90 backdrop-blur-sm min-h-[500px] mb-8 shadow-xl border border-white/50 animate-fade-in">
-      <div className="splash-blob bg-salmon/10 w-80 h-80 top-[-100px] left-[5%] animate-splash" style={{ animationDelay: '0.2s' }}></div>
-      <div className="splash-blob bg-white/40 w-96 h-96 bottom-[-150px] right-[10%] animate-splash" style={{ animationDelay: '0.5s' }}></div>
+  const PlumbingIcon = () => (
+    <svg className="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 12C12 12 12 40 12 44C12 48.4183 15.5817 52 20 52H44" stroke="#3B82F6" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="12" cy="12" r="6" fill="#1C1917" />
+      <path d="M18 12H30" stroke="#44403C" strokeWidth="2" />
+      <rect x="30" y="8" width="4" height="8" rx="1" fill="#E9967A" />
+      <path d="M44 48V56" stroke="#3B82F6" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  );
 
-      <div className="relative z-10 p-8 md:p-10 flex flex-col justify-start pt-8 md:pt-10 h-full min-h-[500px]">
-        <div className="max-w-5xl">
-          <div className="inline-block px-8 py-4 bg-salmon rounded-xl mb-6 shadow-sm">
-            <h1 className="text-3xl md:text-5xl font-display font-bold text-white leading-tight tracking-tight">
-              {user?.role === UserRole.TRADESPERSON ? 'Find your next project' : 'Your home, in good hands'}
-            </h1>
-          </div>
-          <div className="mb-10">
-            <span className="text-stone-900 text-2xl font-medium italic">
-              {user?.role === UserRole.TRADESPERSON ? `Ready for more work, ${user.name.split(' ')[0]}?` : "Connect with London's finest tradespeople"}
-            </span>
-            <p className="text-base md:text-lg font-normal text-stone-700 mt-4 max-w-md tracking-tight leading-relaxed">
-              {user?.role === UserRole.TRADESPERSON ? 'Browse opportunities in your area that match your skills.' : 'Select a service below to start your project.'}
-            </p>
-          </div>
-          
-          {user?.role !== UserRole.TRADESPERSON ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-8">
-              {[
-                { label: 'Painting', cat: 'Painting', icon: <PaintbrushIcon /> },
-                { label: 'Plastering', cat: 'Plastering', icon: <span className="text-5xl">🧱</span> },
-                { label: 'Kitchen', cat: 'Kitchen', icon: <StoveIcon /> },
-                { label: 'Flooring', cat: 'Flooring', icon: <HerringboneIcon /> },
-                { label: 'Tiling', cat: 'Tiling', icon: <TileIcon /> },
-                { label: 'Carpentry', cat: 'Carpentry', icon: <span className="text-5xl">🪚</span> }
-              ].map(btn => (
-                <button 
-                  key={btn.label}
-                  onClick={() => navigate('/jobs', { state: { openWizard: true, initialCategory: btn.cat } })}
-                  className="flex flex-col items-center justify-center gap-4 transition-all group hover:scale-105"
-                >
-                  <div className="transition-transform group-hover:scale-110 flex items-center justify-center h-20 w-20">
-                    {btn.icon}
+  const ElectricalIcon = () => (
+    <svg className="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M36 4L16 36H32L28 60L48 28H32L36 4Z" fill="#FFD700" stroke="#1C1917" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
+  );
+
+  const LandscapingIcon = () => (
+    <svg className="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M32 52C43.0457 52 52 43.0457 52 32C52 20.9543 43.0457 12 32 12C20.9543 12 12 20.9543 12 32C12 43.0457 20.9543 52 32 52Z" fill="#10B981" fillOpacity="0.2" />
+      <path d="M32 16V48" stroke="#059669" strokeWidth="2" strokeLinecap="round" />
+      <path d="M32 24C32 24 44 24 44 32" stroke="#059669" strokeWidth="2" strokeLinecap="round" />
+      <path d="M32 36C32 36 20 36 20 44" stroke="#059669" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+
+  const HeroSection = () => {
+    const serviceButtons = [
+      { label: 'Painting', cat: 'Painting', icon: <PaintbrushIcon />, active: true },
+      { label: 'Plastering', cat: 'Plastering', icon: <span className="text-5xl">🧱</span>, active: true },
+      { label: 'Kitchen', cat: 'Kitchen', icon: <StoveIcon />, active: false },
+      { label: 'Flooring', cat: 'Flooring', icon: <HerringboneIcon />, active: true },
+      { label: 'Tiling', cat: 'Tiling', icon: <TileIcon />, active: false },
+      { label: 'Carpentry', cat: 'Carpentry', icon: <span className="text-5xl">🪚</span>, active: true },
+      { label: 'Plumbing', cat: 'Plumbing', icon: <PlumbingIcon />, active: true },
+      { label: 'Electrics', cat: 'Electrical', icon: <ElectricalIcon />, active: false },
+      { label: 'Landscaping', cat: 'Landscaping', icon: <LandscapingIcon />, active: false },
+    ];
+
+    return (
+      <div className="relative overflow-hidden rounded-[2.5rem] bg-cream-100/90 backdrop-blur-sm min-h-[500px] mb-8 shadow-xl border border-white/50 animate-fade-in">
+        <div className="splash-blob bg-salmon/10 w-80 h-80 top-[-100px] left-[5%] animate-splash" style={{ animationDelay: '0.2s' }}></div>
+        <div className="splash-blob bg-white/40 w-96 h-96 bottom-[-150px] right-[10%] animate-splash" style={{ animationDelay: '0.5s' }}></div>
+
+        <div className="relative z-10 p-8 md:p-10 flex flex-col justify-start pt-8 md:pt-10 h-full min-h-[500px]">
+          <div className="max-w-6xl">
+            <div className="inline-block px-8 py-4 bg-salmon rounded-xl mb-6 shadow-sm">
+              <h1 className="text-3xl md:text-5xl font-display font-bold text-white leading-tight tracking-tight text-center md:text-left">
+                {user?.role === UserRole.TRADESPERSON ? 'Find your next project' : 'Your home, in good hands'}
+              </h1>
+            </div>
+            <div className="mb-10 text-center md:text-left">
+              <span className="text-stone-900 text-2xl font-medium italic">
+                {user?.role === UserRole.TRADESPERSON ? `Ready for more work, ${user.name.split(' ')[0]}?` : "Connect with London's finest tradespeople"}
+              </span>
+              <p className="text-base md:text-lg font-normal text-stone-700 mt-4 max-w-md tracking-tight leading-relaxed mx-auto md:mx-0">
+                {user?.role === UserRole.TRADESPERSON ? 'Browse opportunities in your area that match your skills.' : 'Select a service below to start your project.'}
+              </p>
+            </div>
+            
+            {user?.role !== UserRole.TRADESPERSON ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-6">
+                {serviceButtons.map(btn => (
+                  <div key={btn.label} className="relative group">
+                    <button 
+                      onClick={() => btn.active && navigate('/jobs', { state: { openWizard: true, initialCategory: btn.cat } })}
+                      className={`w-full flex flex-col items-center justify-center gap-4 transition-all ${btn.active ? 'hover:scale-105 cursor-pointer' : 'opacity-30 cursor-default'}`}
+                    >
+                      <div className={`transition-transform flex items-center justify-center h-20 w-20 ${btn.active ? 'group-hover:scale-110' : ''}`}>
+                        {btn.icon}
+                      </div>
+                      <span className={`text-[9px] font-black uppercase tracking-widest text-center transition-colors ${btn.active ? 'text-stone-500 group-hover:text-salmon' : 'text-stone-300'}`}>
+                        {btn.label}
+                      </span>
+                    </button>
+                    {!btn.active && (
+                      <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-8 bg-stone-900 text-white text-[8px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-20 pointer-events-none shadow-xl">
+                        Coming soon
+                      </div>
+                    )}
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-stone-500 group-hover:text-salmon transition-colors">
-                    {btn.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="flex gap-6 mt-6">
-              <button 
-                onClick={() => navigate('/browse')}
-                className="bg-stone-900 text-white px-10 py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:scale-105 transition-transform"
-              >
-                Browse Marketplace
-              </button>
-              <button 
-                onClick={() => navigate('/finance')}
-                className="bg-white text-stone-900 border-2 border-stone-100 px-10 py-5 rounded-2xl font-black uppercase tracking-widest text-xs hover:border-salmon transition-colors"
-              >
-                View Earnings
-              </button>
-            </div>
-          )}
-
-          {user?.role !== UserRole.TRADESPERSON && (
-            <div className="mt-12 max-w-2xl">
-              <form onSubmit={handleSearchSubmit} className="relative group">
-                <input 
-                  type="text" 
-                  placeholder="what are you looking for today?" 
-                  className="w-full bg-white/80 backdrop-blur-md border border-stone-100 rounded-3xl px-10 py-6 text-lg font-medium outline-none focus:ring-4 focus:ring-salmon/10 focus:border-salmon transition-all shadow-xl placeholder:text-stone-400"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
+                ))}
+              </div>
+            ) : (
+              <div className="flex gap-6 mt-6 flex-wrap justify-center md:justify-start">
                 <button 
-                  type="submit"
-                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-salmon text-white p-4 rounded-2xl shadow-lg hover:scale-105 transition-transform"
+                  onClick={() => navigate('/browse')}
+                  className="bg-stone-900 text-white px-10 py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:scale-105 transition-transform"
                 >
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
+                  Browse Marketplace
                 </button>
-              </form>
-            </div>
-          )}
+                <button 
+                  onClick={() => navigate('/finance')}
+                  className="bg-white text-stone-900 border-2 border-stone-100 px-10 py-5 rounded-2xl font-black uppercase tracking-widest text-xs hover:border-salmon transition-colors"
+                >
+                  View Earnings
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="relative min-h-screen">
@@ -251,7 +274,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
       <div className="relative z-10 space-y-8 pb-20 -mt-10">
         <HeroSection />
 
-        {/* Tradesperson Skills Matches */}
         {user?.role === UserRole.TRADESPERSON && (
           <div className="bg-white p-12 rounded-[3.5rem] border border-stone-200 shadow-brickie animate-fade-in-up">
              <div className="flex justify-between items-center mb-10">
@@ -285,49 +307,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
                   <Link to="/browse" className="text-xs font-black text-salmon uppercase tracking-widest mt-4 inline-block hover:underline">Explore all marketplace leads</Link>
                </div>
              )}
-          </div>
-        )}
-
-        {/* User Profile Table */}
-        {user && (
-          <div className="bg-white p-12 rounded-[3rem] border border-stone-200 shadow-brickie animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-             <h3 className="text-xl font-display font-black text-stone-900 uppercase tracking-tighter mb-6 flex items-center gap-3">
-               <span className="w-2 h-2 bg-salmon rounded-full"></span>
-               Private Account Credentials
-             </h3>
-             <div className="overflow-hidden border border-stone-100 rounded-2xl">
-               <table className="min-w-full divide-y divide-stone-100">
-                 <thead className="bg-stone-50">
-                    <tr>
-                      <th className="px-6 py-4 text-left text-[10px] font-black text-stone-400 uppercase tracking-widest">Property</th>
-                      <th className="px-6 py-4 text-left text-[10px] font-black text-stone-400 uppercase tracking-widest">Stored Value</th>
-                    </tr>
-                 </thead>
-                 <tbody className="divide-y divide-stone-100">
-                    <tr>
-                      <td className="px-6 py-4 text-xs font-black text-stone-500 uppercase tracking-widest">Account ID</td>
-                      <td className="px-6 py-4 text-sm font-medium text-stone-900">{user.id}</td>
-                    </tr>
-                    <tr>
-                      <td className="px-6 py-4 text-xs font-black text-stone-500 uppercase tracking-widest">Email Address</td>
-                      <td className="px-6 py-4 text-sm font-medium text-stone-900">{user.email || 'Not provided'}</td>
-                    </tr>
-                    <tr>
-                      <td className="px-6 py-4 text-xs font-black text-stone-500 uppercase tracking-widest">Password (MVP View)</td>
-                      <td className="px-6 py-4 text-sm font-mono font-medium text-salmon tracking-widest">{user.password || '••••••••'}</td>
-                    </tr>
-                    <tr>
-                      <td className="px-6 py-4 text-xs font-black text-stone-500 uppercase tracking-widest">Primary Postcode</td>
-                      <td className="px-6 py-4 text-sm font-medium text-stone-900">{user.postcode || 'Not provided'}</td>
-                    </tr>
-                    <tr>
-                      <td className="px-6 py-4 text-xs font-black text-stone-500 uppercase tracking-widest">Skills</td>
-                      <td className="px-6 py-4 text-sm font-medium text-stone-900">{user.skills?.join(', ') || 'N/A'}</td>
-                    </tr>
-                 </tbody>
-               </table>
-             </div>
-             <p className="text-[10px] text-stone-300 font-bold uppercase tracking-[0.2em] mt-4 italic text-right">Visible only to you for MVP verification</p>
           </div>
         )}
 
@@ -375,9 +354,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-fade-in">
                     <input type="text" placeholder="First Name" className={inputClass} value={signupData.firstName} onChange={e => setSignupData({...signupData, firstName: e.target.value})} />
                     <input type="text" placeholder="Last Name" className={inputClass} value={signupData.lastName} onChange={e => setSignupData({...signupData, lastName: e.target.value})} />
-                    <input type="text" placeholder="Company Name (Optional)" className={inputClass} value={signupData.companyName} onChange={e => setSignupData({...signupData, companyName: e.target.value})} />
-                    <input type="text" placeholder="Company Number (Optional)" className={inputClass} value={signupData.companyNumber} onChange={e => setSignupData({...signupData, companyNumber: e.target.value})} />
                     <input type="email" placeholder="Email Address" className={inputClass} value={signupData.email} onChange={e => setSignupData({...signupData, email: e.target.value})} />
+                    <input type="password" placeholder="Account Password" className={inputClass} value={signupData.password} onChange={e => setSignupData({...signupData, password: e.target.value})} />
+                    <input type="text" placeholder="Company Name (Optional)" className={inputClass} value={signupData.companyName} onChange={e => setSignupData({...signupData, companyName: e.target.value})} />
                     <input type="tel" placeholder="Phone Number" className={inputClass} value={signupData.phone} onChange={e => setSignupData({...signupData, phone: e.target.value})} />
                     <div className="md:col-span-2">
                       <input type="text" placeholder="Website or Social Media (Optional)" className={inputClass} value={signupData.website} onChange={e => setSignupData({...signupData, website: e.target.value})} />
@@ -419,15 +398,85 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
                 )}
 
                 {signupStep === 3 && (
-                  <div className="space-y-10 animate-fade-in">
+                  <div className="space-y-10 animate-fade-in pb-10">
                     <div className="space-y-6">
                       <h4 className="text-sm font-black text-stone-400 uppercase tracking-widest border-b border-stone-100 pb-2">Business Address</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="md:col-span-2">
                           <input type="text" placeholder="Street Address" className={inputClass} value={signupData.street} onChange={e => setSignupData({...signupData, street: e.target.value})} />
                         </div>
-                        <input type="text" placeholder="Town" className={inputClass} value={signupData.town} onChange={e => setSignupData({...signupData, town: e.target.value})} />
+                        <input type="text" placeholder="Town / City" className={inputClass} value={signupData.town} onChange={e => setSignupData({...signupData, town: e.target.value})} />
                         <input type="text" placeholder="Postcode" className={inputClass} value={signupData.basePostcode} onChange={e => setSignupData({...signupData, basePostcode: e.target.value})} />
+                      </div>
+                    </div>
+
+                    <div className="space-y-6">
+                      <h4 className="text-sm font-black text-stone-400 uppercase tracking-widest border-b border-stone-100 pb-2">Business Verification</h4>
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Please paste your Company House address link here</label>
+                        <input 
+                          type="url" 
+                          placeholder="https://find-and-update.company-information.service.gov.uk/company/..." 
+                          className={inputClass} 
+                          value={signupData.companiesHouseLink} 
+                          onChange={e => setSignupData({...signupData, companiesHouseLink: e.target.value})} 
+                        />
+                        <a 
+                          href="https://find-and-update.company-information.service.gov.uk/" 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          className="text-[10px] font-black text-salmon uppercase tracking-widest hover:underline flex items-center gap-2"
+                        >
+                          Find your company on Companies House &rarr;
+                        </a>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
+                        <div className="space-y-3">
+                          <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Proof of Address</label>
+                          <div className="relative">
+                            <input 
+                              type="file" 
+                              className="hidden" 
+                              id="proof-address-upload" 
+                              onChange={(e) => setSignupData({...signupData, proofOfAddress: e.target.files ? e.target.files[0] : null})}
+                            />
+                            <label 
+                              htmlFor="proof-address-upload" 
+                              className="flex items-center justify-center gap-3 w-full bg-stone-50 border-2 border-dashed border-stone-200 rounded-xl px-5 py-4 cursor-pointer hover:border-salmon transition-all group"
+                            >
+                              <span className="text-stone-400 group-hover:text-salmon font-bold text-xs">
+                                {signupData.proofOfAddress ? signupData.proofOfAddress.name : 'Upload Document'}
+                              </span>
+                              <svg className="w-4 h-4 text-stone-300 group-hover:text-salmon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1M16 8l-4-4m0 0L8 8m4-4v12" />
+                              </svg>
+                            </label>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Verify Identity</label>
+                          <div className="relative">
+                            <input 
+                              type="file" 
+                              className="hidden" 
+                              id="verify-identity-upload" 
+                              onChange={(e) => setSignupData({...signupData, proofOfIdentity: e.target.files ? e.target.files[0] : null})}
+                            />
+                            <label 
+                              htmlFor="verify-identity-upload" 
+                              className="flex items-center justify-center gap-3 w-full bg-stone-50 border-2 border-dashed border-stone-200 rounded-xl px-5 py-4 cursor-pointer hover:border-salmon transition-all group"
+                            >
+                              <span className="text-stone-400 group-hover:text-salmon font-bold text-xs">
+                                {signupData.proofOfIdentity ? signupData.proofOfIdentity.name : 'Upload ID'}
+                              </span>
+                              <svg className="w-4 h-4 text-stone-300 group-hover:text-salmon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm5 3a3 3 0 01-3 3H7a3 3 0 01-3-3v-1h10v1z" />
+                              </svg>
+                            </label>
+                          </div>
+                        </div>
                       </div>
                     </div>
 
@@ -502,7 +551,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
                      className="bg-stone-900 text-white px-12 py-5 rounded-xl font-bold uppercase tracking-widest text-[10px] hover:bg-stone-800 transition-all shadow-xl disabled:opacity-50 flex items-center gap-3"
                    >
                      {isSubmitting && <div className="w-3 h-3 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>}
-                     {signupStep === 3 ? 'Submit Application' : 'Continue'}
+                     {signupStep === 3 ? 'Create Account' : 'Continue'}
                    </button>
                 </div>
               </div>

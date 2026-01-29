@@ -17,21 +17,33 @@ export enum JobStatus {
   CANCELLED = 'CANCELLED'
 }
 
+export interface Review {
+  quality: number;
+  communication: number;
+  timeliness: number;
+  comment?: string;
+  timestamp: number;
+}
+
 export interface User {
   id: string;
   name: string;
   email?: string;
-  password?: string; // Added for MVP auth simulation
+  password?: string;
   role: UserRole;
   isVerified: boolean;
+  emailVerified: boolean;
   avatarUrl: string;
   postcode?: string;
-  tradeType?: string; // Only for tradespeople
-  skills?: string[];  // Array of skill categories (e.g. ['Painting', 'Carpentry'])
-  radius?: number;    // Operating radius in km
+  tradeType?: string;
+  skills?: string[];
+  radius?: number;
   rating?: number;
   location?: string;
   bio?: string;
+  companiesHouseLink?: string;
+  proofOfAddressUrl?: string;
+  proofOfIdentityUrl?: string;
 }
 
 export interface Message {
@@ -60,9 +72,9 @@ export interface Quote {
   id: string;
   tradespersonId: string;
   labor: number;
-  items?: MaterialItem[]; // For itemized quotes
-  materialsCost: number; // Total cost to tradesperson
-  materialsMarkup: number; // Percentage (e.g., 20 for 20%)
+  items?: MaterialItem[];
+  materialsCost: number;
+  materialsMarkup: number;
   description: string;
   status: 'PENDING' | 'ACCEPTED_FULL' | 'ACCEPTED_LABOR' | 'REJECTED';
 }
@@ -101,13 +113,13 @@ export interface Job {
   homeownerId: string;
   title: string;
   description: string;
-  location: string; // City/State
+  location: string;
   postcode: string;
-  phoneNumber?: string; // Added for contact
+  phoneNumber?: string;
   urgency: 'URGENT' | 'SOON' | 'LATER'; 
-  budget?: number; // Optional, if undefined means "Quote Me"
-  category: string; // Primary category
-  requiredTrades?: string[]; // List of all trades needed (e.g. ['Plumber', 'Tiler'])
+  budget?: number;
+  category: string;
+  requiredTrades?: string[];
   status: JobStatus;
   postedDate: number;
   assignedTradespersonId?: string;
@@ -116,10 +128,16 @@ export interface Job {
   quotes: Quote[];
   contract?: Contract;
   invoice?: Invoice;
-  renovationEstimate?: string; // AI generated text
+  renovationEstimate?: string;
   isPublic?: boolean;
   communityComments?: Comment[];
   associatedItems?: ShopItem[];
+  review?: Review;
+  photoUrls?: string[];
+  pendingVariation?: {
+    description: string;
+    labor: number;
+  };
 }
 
 export interface FinancialRecord {
@@ -127,7 +145,7 @@ export interface FinancialRecord {
   tradespersonId: string;
   type: 'INCOME' | 'EXPENSE';
   amount: number;
-  category: string; // e.g., "Material", "Labor", "Tools"
+  category: string;
   date: number;
   description: string;
   receiptUrl?: string;
