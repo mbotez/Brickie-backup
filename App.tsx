@@ -126,16 +126,16 @@ export default function App() {
     }
   }, [currentUser]);
 
-  const handleSwitchUser = (userId: string | null) => {
+  const handleSwitchUser = useCallback((userId: string | null) => {
     if (userId === null || userId === 'logout') {
       setCurrentUser(null);
       return;
     }
     const user = users.find(u => u.id === userId);
     if (user) setCurrentUser(user);
-  };
+  }, [users]);
 
-  const handleLogin = (email: string, password: string): { user?: User; error?: string } => {
+  const handleLogin = useCallback((email: string, password: string): { user?: User; error?: string } => {
     const user = users.find(u => 
       u.email?.toLowerCase().trim() === email.toLowerCase().trim() && 
       String(u.password).trim() === String(password).trim()
@@ -149,9 +149,9 @@ export default function App() {
       return { user };
     }
     return { error: "Invalid email or password." };
-  };
+  }, [users]);
 
-  const handleSignup = async (data: any, role: UserRole = UserRole.HOMEOWNER) => {
+  const handleSignup = useCallback(async (data: any, role: UserRole = UserRole.HOMEOWNER) => {
     const userId = `u${Date.now()}`;
     const newUserRecord = {
       id: userId,
@@ -167,7 +167,7 @@ export default function App() {
       skills: Array.isArray(data.skills) ? data.skills : [],
       radius: data.radius || 10,
       location: data.location || 'UK',
-      rating: null, // New users start without a rating
+      rating: null,
       bio: data.bio || '',
       companies_house_link: data.companiesHouseLink || null
     };
@@ -176,7 +176,7 @@ export default function App() {
     
     if (error) {
       console.error("Signup Database Error:", error);
-      throw new Error(`Database Error: ${error.message} (Code: ${error.code}). Ensure your 'profiles' table exists and has these columns: id, name, email, password, role, is_verified, email_verified, avatar_url, postcode, trade_type, skills, radius, location, rating, bio, companies_house_link.`);
+      throw new Error(`Database Error: ${error.message}. Ensure your 'profiles' table exists.`);
     }
 
     const newUser: User = {
@@ -192,9 +192,9 @@ export default function App() {
 
     setUsers(prev => [newUser, ...prev]);
     return newUser;
-  };
+  }, []);
 
-  const handleVerifyEmail = async (userId: string): Promise<boolean> => {
+  const handleVerifyEmail = useCallback(async (userId: string): Promise<boolean> => {
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -227,9 +227,9 @@ export default function App() {
       console.error("Verification crash:", e);
       return false;
     }
-  };
+  }, []);
 
-  const handleUpdateUser = async (updatedUser: User) => {
+  const handleUpdateUser = useCallback(async (updatedUser: User) => {
     try {
       const { error } = await supabase
         .from('profiles')
@@ -251,9 +251,9 @@ export default function App() {
     } catch (e: any) {
       alert(`Update failed: ${e.message}`);
     }
-  };
+  }, [currentUser]);
 
-  const handleAddJob = async (job: Job) => {
+  const handleAddJob = useCallback(async (job: Job) => {
     try {
       const { error } = await supabase.from('jobs').insert([{
         id: job.id,
@@ -266,7 +266,8 @@ export default function App() {
         category: job.category,
         status: job.status,
         posted_date: job.postedDate,
-        photo_urls: job.photoUrls || null
+        photo_urls: job.photoUrls || null,
+        is_public: job.isPublic || false
       }]);
 
       if (error) throw error;
@@ -274,9 +275,9 @@ export default function App() {
     } catch (e: any) {
       alert(`Job post failed: ${e.message}`);
     }
-  };
+  }, []);
 
-  const handleUpdateJob = async (updatedJob: Job) => {
+  const handleUpdateJob = useCallback(async (updatedJob: Job) => {
     try {
       const { error: jobError } = await supabase
         .from('jobs')
@@ -320,9 +321,9 @@ export default function App() {
     } catch (e: any) {
       alert(`Update job failed: ${e.message}`);
     }
-  };
+  }, []);
 
-  const handleDeleteJob = async (jobId: string) => {
+  const handleDeleteJob = useCallback(async (jobId: string) => {
     try {
       const { error } = await supabase.from('jobs').delete().eq('id', jobId);
       if (error) throw error;
@@ -330,20 +331,20 @@ export default function App() {
     } catch (e: any) {
       alert(`Delete failed: ${e.message}`);
     }
-  };
+  }, []);
 
-  const handleAddReview = async (jobId: string, review: Review) => {
+  const handleAddReview = useCallback(async (jobId: string, review: Review) => {
     const job = jobs.find(j => j.id === jobId);
     if (!job) return;
     await handleUpdateJob({ ...job, status: JobStatus.PAID, review });
-  };
+  }, [jobs, handleUpdateJob]);
 
-  const handleVerifyUser = (userId: string) => {
+  const handleVerifyUser = useCallback((userId: string) => {
     const user = users.find(u => u.id === userId);
     if (user) handleUpdateUser({ ...user, isVerified: true });
-  };
+  }, [users, handleUpdateUser]);
 
-  const handleResolveTicket = async (ticketId: string) => {
+  const handleResolveTicket = useCallback(async (ticketId: string) => {
     try {
       const { error } = await supabase.from('support_tickets').update({ status: 'RESOLVED' }).eq('id', ticketId);
       if (error) throw error;
@@ -351,9 +352,9 @@ export default function App() {
     } catch (e: any) {
       alert(`Ticket update failed: ${e.message}`);
     }
-  };
+  }, []);
 
-  const handleAddFinancialRecord = async (record: FinancialRecord) => {
+  const handleAddFinancialRecord = useCallback(async (record: FinancialRecord) => {
     try {
       const { error } = await supabase.from('financial_records').insert([{
         id: record.id,
@@ -369,7 +370,7 @@ export default function App() {
     } catch (e: any) {
       alert(`Finance log failed: ${e.message}`);
     }
-  };
+  }, []);
 
   if (loading) return (
     <div className="h-screen w-screen flex items-center justify-center bg-cream-50">
@@ -396,7 +397,7 @@ export default function App() {
           <Route path="/verify/:userId" element={<VerifyEmail onVerify={handleVerifyEmail} />} />
           <Route path="/tools" element={<Tools />} />
           <Route path="/tools/:tradeId" element={<TradeTools />} />
-          <Route path="/community" element={<Community jobs={jobs} />} />
+          <Route path="/community" element={<Community jobs={jobs} currentUser={currentUser} addJob={handleAddJob} />} />
           <Route path="/blog-and-info" element={<BlogAndInfo />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/finance" element={currentUser ? <Finance currentUser={currentUser} records={financials} addRecord={handleAddFinancialRecord} /> : <Navigate to="/" replace />} />

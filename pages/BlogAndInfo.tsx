@@ -101,20 +101,34 @@ export const BlogAndInfo: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {BLOG_POSTS.map((post, idx) => (
-            <div key={idx} className="bg-white p-10 rounded-[2.5rem] border border-stone-100 shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row gap-8 items-start group">
-              <div className="w-16 h-16 shrink-0 bg-stone-50 rounded-2xl flex items-center justify-center text-2xl group-hover:bg-salmon/10 group-hover:text-salmon transition-colors">
-                 📄
+            <div key={idx} className="relative bg-white p-10 rounded-[2.5rem] border border-stone-100 shadow-sm transition-all overflow-hidden group cursor-default">
+              
+              {/* Blurred Content */}
+              <div className="flex flex-col md:flex-row gap-8 items-start blur-md transition-all duration-500 w-full pointer-events-none select-none">
+                <div className="w-16 h-16 shrink-0 bg-stone-50 rounded-2xl flex items-center justify-center text-2xl">
+                   📄
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <span className="text-[9px] font-black text-salmon uppercase tracking-[0.2em]">{post.category}</span>
+                    <span className="text-[9px] font-bold text-stone-300 uppercase tracking-[0.1em]">{post.date}</span>
+                  </div>
+                  <h3 className="text-xl font-display font-bold text-stone-900 tracking-tight">{post.title}</h3>
+                  <p className="text-stone-500 text-sm leading-relaxed">{post.excerpt}</p>
+                  <div className="pt-2">
+                    <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Read article</span>
+                  </div>
+                </div>
               </div>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <span className="text-[9px] font-black text-salmon uppercase tracking-[0.2em]">{post.category}</span>
-                  <span className="text-[9px] font-bold text-stone-300 uppercase tracking-[0.1em]">{post.date}</span>
+
+              {/* Hover Popup */}
+              <div className="absolute top-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 group-hover:-translate-y-2 transition-all duration-300 z-20 pointer-events-none">
+                <div className="bg-stone-950 text-white px-6 py-3 rounded-full font-black uppercase tracking-[0.2em] text-[9px] shadow-brickie flex items-center gap-2 border border-white/10 whitespace-nowrap">
+                  <span className="w-1.5 h-1.5 bg-salmon rounded-full animate-pulse"></span>
+                  Coming Soon
                 </div>
-                <h3 className="text-xl font-display font-bold text-stone-900 tracking-tight group-hover:text-salmon transition-colors">{post.title}</h3>
-                <p className="text-stone-500 text-sm leading-relaxed">{post.excerpt}</p>
-                <div className="pt-2">
-                  <button className="text-[10px] font-bold text-stone-400 uppercase tracking-widest hover:text-stone-900 transition-colors">Read article</button>
-                </div>
+                {/* Arrow */}
+                <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-stone-950 mx-auto mt-[-1px]"></div>
               </div>
             </div>
           ))}

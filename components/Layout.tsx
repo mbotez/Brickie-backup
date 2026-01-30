@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { User, UserRole } from '../types';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
@@ -14,6 +14,7 @@ interface LayoutProps {
 
 export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser, onSignup, onLogin, children }) => {
   const [isResourcesOpen, setIsResourcesOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSignupOpen, setIsSignupOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,6 +31,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
 
   const location = useLocation();
   const navigate = useNavigate();
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (location.state?.triggerLogin) {
@@ -42,15 +44,34 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
     }
   }, [location.state]);
 
+  // Close mobile menu on navigation
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  // Handle outside click for mobile menu
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(event.target as Node)) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    if (isMobileMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isMobileMenuOpen]);
+
   const isActive = (path: string) => location.pathname === path 
     ? "bg-white text-stone-900 shadow-sm font-bold" 
     : "text-stone-700 hover:text-stone-900 hover:bg-stone-100";
 
   const navItems = [
     { name: 'My projects', path: '/jobs' },
-    { name: 'Find a Professional', path: '/directory' },
+    { name: 'Find a Pro', path: '/directory' },
     ...(currentUser?.role === UserRole.TRADESPERSON ? [{ name: 'Browse jobs', path: '/browse' }] : []),
-    { name: 'Resources', path: '#', dropdown: true },
     { name: 'How it works', path: '/how-it-works' },
     ...(currentUser?.role === UserRole.ADMIN ? [{ name: 'Admin', path: '/admin' }] : []),
   ];
@@ -88,7 +109,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
       }
     } catch (err: any) {
       console.error("Signup UI Exception:", err);
-      alert(`Signup Error: ${err.message || "An unexpected error occurred. Please check your internet connection and try again."}`);
+      alert(`Signup Error: ${err.message || "An unexpected error occurred."}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -98,9 +119,9 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
 
   return (
     <div className="min-h-screen flex flex-col font-sans bg-cream-50">
-      <header className="bg-white border-b border-stone-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-20 items-center gap-4">
+      <header className="bg-white border-b border-stone-200 sticky top-0 z-50 h-20 flex items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+          <div className="flex justify-between items-center gap-4">
             <div className="flex items-center">
               <Link to="/" className="flex-shrink-0 flex items-center gap-2 sm:gap-4 group">
                 <div className="w-8 h-8 sm:w-10 sm:h-10 bg-salmon rounded-lg flex items-center justify-center text-white font-display font-black text-xl sm:text-2xl shadow-sm group-hover:scale-105 transition-transform">B</div>
@@ -110,50 +131,45 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
               </Link>
             </div>
 
+            {/* Desktop Navigation */}
             <div className="hidden md:flex space-x-2 items-center h-full">
-              {navItems.map((item) => {
-                if (item.dropdown) {
-                  return (
-                    <div 
-                      key={item.name} 
-                      className="relative h-full flex items-center"
-                      onMouseEnter={() => setIsResourcesOpen(true)}
-                      onMouseLeave={() => setIsResourcesOpen(false)}
-                    >
-                      <button 
-                        className={`px-5 py-2 text-xs font-bold rounded-md transition-all uppercase tracking-[0.1em] flex items-center gap-1 ${location.pathname === '/community' || location.pathname === '/finance' || location.pathname === '/tools' || location.pathname === '/blog-and-info' ? 'bg-white text-stone-900 shadow-sm font-bold' : 'text-stone-700 hover:text-stone-900 hover:bg-stone-100'}`}
-                      >
-                        {item.name}
-                        <svg className={`w-3 h-3 transition-transform ${isResourcesOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </button>
+              {navItems.map((item) => (
+                <Link 
+                  key={item.path} 
+                  to={item.path} 
+                  className={`px-5 py-2 text-[11px] font-black rounded-md transition-all uppercase tracking-[0.1em] ${isActive(item.path)}`}
+                >
+                  {item.name}
+                </Link>
+              ))}
+              
+              <div 
+                className="relative h-full flex items-center"
+                onMouseEnter={() => setIsResourcesOpen(true)}
+                onMouseLeave={() => setIsResourcesOpen(false)}
+              >
+                <button 
+                  className={`px-5 py-2 text-[11px] font-black rounded-md transition-all uppercase tracking-[0.1em] flex items-center gap-1 ${location.pathname.startsWith('/community') || location.pathname.startsWith('/finance') || location.pathname.startsWith('/tools') || location.pathname.startsWith('/blog') ? 'bg-white text-stone-900 shadow-sm font-bold' : 'text-stone-700 hover:text-stone-900 hover:bg-stone-100'}`}
+                >
+                  Resources
+                  <svg className={`w-3 h-3 transition-transform ${isResourcesOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
 
-                      {isResourcesOpen && (
-                        <div className="absolute top-full left-0 w-56 bg-white border border-stone-100 shadow-xl rounded-xl py-2 mt-[-5px] animate-fade-in origin-top">
-                          <Link to="/community" className="block px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors">Community Hub</Link>
-                          <Link to="/blog-and-info" className="block px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors border-t border-stone-50">Blog and useful info</Link>
-                          {currentUser?.role === UserRole.TRADESPERSON && (
-                            <>
-                              <Link to="/tools" className="block px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors border-t border-stone-50">Professional Tools</Link>
-                              <Link to="/finance" className="block px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors">Financial Dashboard</Link>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                }
-                return (
-                  <Link 
-                    key={item.path} 
-                    to={item.path} 
-                    className={`px-5 py-2 text-xs font-bold rounded-md transition-all uppercase tracking-[0.1em] ${isActive(item.path)}`}
-                  >
-                    {item.name}
-                  </Link>
-                );
-              })}
+                {isResourcesOpen && (
+                  <div className="absolute top-full left-0 w-56 bg-white border border-stone-100 shadow-xl rounded-xl py-2 mt-[-5px] animate-fade-in origin-top">
+                    <Link to="/community" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors">Community Hub</Link>
+                    <Link to="/blog-and-info" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors border-t border-stone-50">Blog & info</Link>
+                    {currentUser?.role === UserRole.TRADESPERSON && (
+                      <>
+                        <Link to="/tools" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors border-t border-stone-50">Professional Tools</Link>
+                        <Link to="/finance" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors">Earnings Dashboard</Link>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Desktop Auth Section */}
@@ -193,34 +209,111 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
               )}
             </div>
 
-            {/* Mobile Auth Section - Top Right */}
-            <div className="flex md:hidden items-center gap-3">
+            {/* Mobile Navigation Dropdown Trigger */}
+            <div className="flex md:hidden items-center gap-2 relative" ref={mobileMenuRef}>
               {currentUser ? (
-                <div className="flex items-center gap-3">
-                  <select
-                    className="text-[10px] font-black text-stone-900 bg-transparent border-none focus:ring-0 p-0 cursor-pointer text-right uppercase tracking-widest"
-                    value={currentUser.id}
-                    onChange={(e) => onSwitchUser(e.target.value)}
-                  >
-                    <option value={currentUser.id}>{currentUser.name.split(' ')[0]}</option>
-                    <option value="logout">Sign Out</option>
-                  </select>
+                <div className="flex items-center gap-2">
                   <img src={currentUser.avatarUrl} alt="Avatar" className="h-8 w-8 rounded-full border border-stone-100 object-cover" />
+                  <button 
+                    onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                    className="flex items-center gap-1.5 bg-amber-100 text-stone-900 px-3 py-1.5 rounded-xl shadow-sm active:scale-95 transition-all"
+                  >
+                    <span className="text-[10px] font-black uppercase tracking-widest">Menu</span>
+                    <svg className={`w-3 h-3 text-stone-900 transition-transform ${isMobileMenuOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
                 </div>
               ) : (
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5">
                   <button 
                     onClick={() => setIsLoginOpen(true)}
-                    className="text-[10px] font-black text-stone-900 uppercase tracking-widest px-2"
+                    className="bg-amber-100 text-stone-900 px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest shadow-sm active:scale-95 transition-all"
                   >
-                    Log In
+                    Sign In
                   </button>
                   <button 
                     onClick={() => setIsSignupOpen(true)}
-                    className="bg-stone-900 text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest shadow-sm"
+                    className="bg-amber-100 text-stone-900 px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest shadow-sm active:scale-95 transition-all"
                   >
                     Sign Up
                   </button>
+                  <button 
+                    onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                    className="flex items-center gap-1.5 bg-amber-100 text-stone-900 px-3 py-1.5 rounded-xl shadow-lg active:scale-95 transition-all"
+                  >
+                    <span className="text-[10px] font-black uppercase tracking-widest">Menu</span>
+                    <svg className={`w-3 h-3 text-stone-900 transition-transform ${isMobileMenuOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                </div>
+              )}
+
+              {/* Mobile Menu Content */}
+              {isMobileMenuOpen && (
+                <div className="absolute top-full right-0 mt-3 w-64 bg-white border border-stone-100 shadow-2xl rounded-2xl py-4 z-[100] animate-slide-up origin-top-right">
+                  <div className="px-6 pb-3 mb-3 border-b border-stone-50">
+                    <p className="text-[9px] font-black text-stone-300 uppercase tracking-widest mb-1">Navigation</p>
+                    <div className="space-y-1">
+                      {navItems.map(item => (
+                        <Link 
+                          key={item.path} 
+                          to={item.path} 
+                          className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest transition-colors"
+                        >
+                          {item.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="px-6 pb-3 mb-3 border-b border-stone-50">
+                    <p className="text-[9px] font-black text-stone-300 uppercase tracking-widest mb-1">Resources</p>
+                    <div className="space-y-1">
+                      <Link to="/community" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Community Hub</Link>
+                      <Link to="/blog-and-info" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Blog & Info</Link>
+                      {currentUser?.role === UserRole.TRADESPERSON && (
+                        <>
+                          <Link to="/tools" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Trade Tools</Link>
+                          <Link to="/finance" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Earnings</Link>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="px-6 pt-1">
+                    {currentUser ? (
+                      <div className="space-y-3">
+                        <p className="text-[9px] font-black text-stone-300 uppercase tracking-widest mb-1">Profile</p>
+                        <select
+                          className="w-full text-[11px] font-black text-stone-900 bg-stone-50 border border-stone-100 rounded-lg p-2 uppercase tracking-widest mb-2"
+                          value={currentUser.id}
+                          onChange={(e) => onSwitchUser(e.target.value)}
+                        >
+                          {users.map(u => (
+                            <option key={u.id} value={u.id}>{u.name}</option>
+                          ))}
+                          <option value="logout">Sign Out</option>
+                        </select>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <button 
+                          onClick={() => { setIsLoginOpen(true); setIsMobileMenuOpen(false); }}
+                          className="w-full text-center py-3 text-[11px] font-black text-stone-900 uppercase tracking-widest border border-stone-200 rounded-xl"
+                        >
+                          Sign In
+                        </button>
+                        <button 
+                          onClick={() => { setIsSignupOpen(true); setIsMobileMenuOpen(false); }}
+                          className="w-full text-center py-3 text-[11px] font-black bg-salmon text-white uppercase tracking-widest rounded-xl shadow-lg"
+                        >
+                          Sign Up
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -228,6 +321,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
         </div>
       </header>
 
+      {/* Auth Modals */}
       {isLoginOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => setIsLoginOpen(false)}></div>
@@ -354,7 +448,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-20">
         {children}
       </main>
 

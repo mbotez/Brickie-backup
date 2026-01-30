@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 interface VerifyEmailProps {
@@ -10,15 +10,19 @@ export const VerifyEmail: React.FC<VerifyEmailProps> = ({ onVerify }) => {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
   const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
+  const verificationAttempted = useRef(false);
 
   useEffect(() => {
     const performVerify = async () => {
-      if (userId) {
+      // Guard against multiple calls if userId is available and we haven't tried yet
+      if (userId && !verificationAttempted.current) {
+        verificationAttempted.current = true;
         const success = await onVerify(userId);
         if (success) {
           setStatus('success');
+          // Navigate away after a short delay to show the success state
           setTimeout(() => {
-            navigate('/');
+            navigate('/', { replace: true });
           }, 2000);
         } else {
           setStatus('error');

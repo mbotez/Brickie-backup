@@ -94,7 +94,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
       }
     } catch (error: any) {
        console.error("Dashboard signup error:", error);
-       alert(`Signup Failed: ${error.message || "An unknown error occurred. Please try again."}`);
+       alert(`Signup Failed: ${error.message || "An unknown error occurred."}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -115,7 +115,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
 
   // Icons
   const PaintbrushIcon = () => (
-    <svg className="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg className="w-12 h-12 md:w-14 md:h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M12 28C12 28 14 44 24 48C34 52 52 48 52 48L54 44L14 24L12 28Z" fill="#E9967A" fillOpacity="0.4"/>
       <rect x="18" y="10" width="28" height="12" rx="2" fill="#44403C" />
       <path d="M18 20V32C18 34.2091 19.7909 36 22 36H42C44.2091 36 46 34.2091 46 32V20H18Z" fill="#A8A29E" />
@@ -126,7 +126,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
   );
 
   const StoveIcon = () => (
-    <svg className="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg className="w-12 h-12 md:w-14 md:h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
       <rect x="8" y="12" width="48" height="44" rx="4" fill="#1C1917" />
       <rect x="12" y="16" width="40" height="8" rx="2" fill="#44403C" />
       <circle cx="20" cy="20" r="2" fill="#E9967A" />
@@ -139,7 +139,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
   );
 
   const HerringboneIcon = () => (
-    <svg className="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg className="w-12 h-12 md:w-14 md:h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M10 20L25 35L10 50" stroke="#895948" strokeWidth="8" strokeLinecap="square" />
       <path d="M25 20L40 35L25 50" stroke="#A16854" strokeWidth="8" strokeLinecap="square" />
       <path d="M40 20L55 35L40 50" stroke="#B97761" strokeWidth="8" strokeLinecap="square" />
@@ -150,7 +150,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
   );
 
   const TileIcon = () => (
-    <svg className="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg className="w-12 h-12 md:w-14 md:h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
       <rect x="8" y="8" width="22" height="22" rx="2" fill="#E9967A" fillOpacity="0.8" />
       <rect x="34" y="8" width="22" height="22" rx="2" fill="#A16854" />
       <rect x="8" y="34" width="22" height="22" rx="2" fill="#B97761" />
@@ -160,7 +160,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
   );
 
   const PlumbingIcon = () => (
-    <svg className="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg className="w-12 h-12 md:w-14 md:h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M12 12C12 12 12 40 12 44C12 48.4183 15.5817 52 20 52H44" stroke="#3B82F6" strokeWidth="4" strokeLinecap="round" />
       <circle cx="12" cy="12" r="6" fill="#1C1917" />
       <path d="M18 12H30" stroke="#44403C" strokeWidth="2" />
@@ -170,13 +170,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
   );
 
   const ElectricalIcon = () => (
-    <svg className="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg className="w-12 h-12 md:w-14 md:h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M36 4L16 36H32L28 60L48 28H32L36 4Z" fill="#FFD700" stroke="#1C1917" strokeWidth="2" strokeLinejoin="round" />
     </svg>
   );
 
   const LandscapingIcon = () => (
-    <svg className="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg className="w-12 h-12 md:w-14 md:h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="M32 52C43.0457 52 52 43.0457 52 32C52 20.9543 43.0457 12 32 12C20.9543 12 12 20.9543 12 32C12 43.0457 20.9543 52 32 52Z" fill="#10B981" fillOpacity="0.2" />
       <path d="M32 16V48" stroke="#059669" strokeWidth="2" strokeLinecap="round" />
       <path d="M32 24C32 24 44 24 44 32" stroke="#059669" strokeWidth="2" strokeLinecap="round" />
@@ -187,49 +187,49 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
   const HeroSection = () => {
     const serviceButtons = [
       { label: 'Painting', cat: 'Painting', icon: <PaintbrushIcon />, active: true },
-      { label: 'Plastering', cat: 'Plastering', icon: <span className="text-5xl">🧱</span>, active: true },
+      { label: 'Plastering', cat: 'Plastering', icon: <span className="text-4xl md:text-5xl">🧱</span>, active: true },
       { label: 'Kitchen', cat: 'Kitchen', icon: <StoveIcon />, active: false },
       { label: 'Flooring', cat: 'Flooring', icon: <HerringboneIcon />, active: true },
       { label: 'Tiling', cat: 'Tiling', icon: <TileIcon />, active: false },
-      { label: 'Carpentry', cat: 'Carpentry', icon: <span className="text-5xl">🪚</span>, active: true },
+      { label: 'Carpentry', cat: 'Carpentry', icon: <span className="text-4xl md:text-5xl">🪚</span>, active: true },
       { label: 'Plumbing', cat: 'Plumbing', icon: <PlumbingIcon />, active: true },
       { label: 'Electrics', cat: 'Electrical', icon: <ElectricalIcon />, active: false },
       { label: 'Landscaping', cat: 'Landscaping', icon: <LandscapingIcon />, active: false },
     ];
 
     return (
-      <div className="relative overflow-hidden rounded-[2.5rem] bg-cream-100/90 backdrop-blur-sm min-h-[500px] mb-8 shadow-xl border border-white/50 animate-fade-in">
+      <div className="relative overflow-hidden rounded-[2.5rem] bg-cream-100/90 backdrop-blur-sm min-h-[450px] md:min-h-[500px] mb-8 shadow-xl border border-white/50 animate-fade-in">
         <div className="splash-blob bg-salmon/10 w-80 h-80 top-[-100px] left-[5%] animate-splash" style={{ animationDelay: '0.2s' }}></div>
         <div className="splash-blob bg-white/40 w-96 h-96 bottom-[-150px] right-[10%] animate-splash" style={{ animationDelay: '0.5s' }}></div>
 
-        <div className="relative z-10 p-8 md:p-10 flex flex-col justify-start pt-8 md:pt-10 h-full min-h-[500px]">
-          <div className="max-w-6xl">
-            <div className="inline-block px-8 py-4 bg-salmon rounded-xl mb-6 shadow-sm">
-              <h1 className="text-3xl md:text-5xl font-display font-bold text-white leading-tight tracking-tight text-center md:text-left">
+        <div className="relative z-10 p-6 md:p-10 flex flex-col justify-start pt-10 md:pt-10 h-full min-h-[450px]">
+          <div className="max-w-6xl mx-auto md:mx-0">
+            <div className="inline-block px-6 md:px-8 py-3 md:py-4 bg-salmon rounded-xl mb-6 shadow-sm mx-auto md:mx-0">
+              <h1 className="text-2xl md:text-5xl font-display font-bold text-white leading-tight tracking-tight text-center md:text-left">
                 {user?.role === UserRole.TRADESPERSON ? 'Find your next project' : 'Your home, in good hands'}
               </h1>
             </div>
             <div className="mb-10 text-center md:text-left">
-              <span className="text-stone-900 text-2xl font-medium italic">
+              <span className="text-stone-900 text-xl md:text-2xl font-medium italic block">
                 {user?.role === UserRole.TRADESPERSON ? `Ready for more work, ${user.name.split(' ')[0]}?` : "Connect with London's finest tradespeople"}
               </span>
-              <p className="text-base md:text-lg font-normal text-stone-700 mt-4 max-w-md tracking-tight leading-relaxed mx-auto md:mx-0">
+              <p className="text-sm md:text-lg font-normal text-stone-700 mt-4 max-w-md tracking-tight leading-relaxed mx-auto md:mx-0">
                 {user?.role === UserRole.TRADESPERSON ? 'Browse opportunities in your area that match your skills.' : 'Select a service below to start your project.'}
               </p>
             </div>
             
             {user?.role !== UserRole.TRADESPERSON ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-6">
+              <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-9 gap-4 md:gap-6">
                 {serviceButtons.map(btn => (
                   <div key={btn.label} className="relative group">
                     <button 
                       onClick={() => btn.active && navigate('/jobs', { state: { openWizard: true, initialCategory: btn.cat } })}
-                      className={`w-full flex flex-col items-center justify-center gap-4 transition-all ${btn.active ? 'hover:scale-105 cursor-pointer' : 'opacity-30 cursor-default'}`}
+                      className={`w-full flex flex-col items-center justify-center gap-3 md:gap-4 p-4 rounded-3xl transition-all ${btn.active ? 'bg-white/40 hover:bg-white hover:scale-105 cursor-pointer shadow-sm' : 'opacity-30 cursor-default'}`}
                     >
-                      <div className={`transition-transform flex items-center justify-center h-20 w-20 ${btn.active ? 'group-hover:scale-110' : ''}`}>
+                      <div className={`transition-transform flex items-center justify-center h-12 w-12 md:h-20 md:w-20 ${btn.active ? 'group-hover:scale-110' : ''}`}>
                         {btn.icon}
                       </div>
-                      <span className={`text-[9px] font-black uppercase tracking-widest text-center transition-colors ${btn.active ? 'text-stone-500 group-hover:text-salmon' : 'text-stone-300'}`}>
+                      <span className={`text-[8px] md:text-[9px] font-black uppercase tracking-widest text-center transition-colors ${btn.active ? 'text-stone-600 group-hover:text-salmon' : 'text-stone-300'}`}>
                         {btn.label}
                       </span>
                     </button>
@@ -242,16 +242,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
                 ))}
               </div>
             ) : (
-              <div className="flex gap-6 mt-6 flex-wrap justify-center md:justify-start">
+              <div className="flex gap-4 md:gap-6 mt-6 flex-wrap justify-center md:justify-start">
                 <button 
                   onClick={() => navigate('/browse')}
-                  className="bg-stone-900 text-white px-10 py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:scale-105 transition-transform"
+                  className="bg-stone-900 text-white px-8 md:px-10 py-4 md:py-5 rounded-2xl font-black uppercase tracking-widest text-[10px] md:text-xs shadow-xl hover:scale-105 transition-transform"
                 >
                   Browse Marketplace
                 </button>
                 <button 
                   onClick={() => navigate('/finance')}
-                  className="bg-white text-stone-900 border-2 border-stone-100 px-10 py-5 rounded-2xl font-black uppercase tracking-widest text-xs hover:border-salmon transition-colors"
+                  className="bg-white text-stone-900 border-2 border-stone-100 px-8 md:px-10 py-4 md:py-5 rounded-2xl font-black uppercase tracking-widest text-[10px] md:text-xs hover:border-salmon transition-colors"
                 >
                   View Earnings
                 </button>
@@ -276,19 +276,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
         <HeroSection />
 
         {user?.role === UserRole.TRADESPERSON && (
-          <div className="bg-white p-12 rounded-[3.5rem] border border-stone-200 shadow-brickie animate-fade-in-up">
+          <div className="bg-white p-6 md:p-12 rounded-[2.5rem] md:rounded-[3.5rem] border border-stone-200 shadow-brickie animate-fade-in-up">
              <div className="flex justify-between items-center mb-10">
                <div>
-                  <h3 className="text-2xl font-display font-black text-stone-900 uppercase tracking-tighter">Opportunities matching your skills</h3>
-                  <p className="text-xs text-stone-400 font-bold uppercase tracking-widest mt-1">Based on your expertise</p>
+                  <h3 className="text-xl md:text-2xl font-display font-black text-stone-900 uppercase tracking-tighter">Opportunities matching your skills</h3>
+                  <p className="text-[10px] text-stone-400 font-bold uppercase tracking-widest mt-1">Based on your expertise</p>
                </div>
-               <Link to="/browse" className="text-xs font-black text-salmon uppercase tracking-widest hover:underline">View All &rarr;</Link>
+               <Link to="/browse" className="text-[10px] font-black text-salmon uppercase tracking-widest hover:underline">View All &rarr;</Link>
              </div>
              
              {matchingJobs.length > 0 ? (
-               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
                  {matchingJobs.map(job => (
-                   <Link to={`/jobs/${job.id}`} key={job.id} className="p-8 rounded-[2rem] border border-stone-50 bg-stone-50 hover:bg-white hover:border-salmon transition-all group">
+                   <Link to={`/jobs/${job.id}`} key={job.id} className="p-6 md:p-8 rounded-[2rem] border border-stone-50 bg-stone-50 hover:bg-white hover:border-salmon transition-all group">
                       <div className="flex justify-between items-start mb-4">
                         <span className="text-[10px] font-black text-salmon uppercase tracking-widest">{job.category}</span>
                         <span className="text-[9px] font-bold text-stone-300 uppercase tracking-widest">New</span>
