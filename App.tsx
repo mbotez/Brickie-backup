@@ -77,10 +77,11 @@ export default function App() {
         ...j,
         homeownerId: j.homeowner_id,
         status: j.status as JobStatus,
-        posted_date: Number(j.posted_date),
+        postedDate: Number(j.posted_date),
         assignedTradespersonId: j.assigned_tradesperson_id,
         photoUrls: j.photo_urls,
         pendingVariation: j.pending_variation,
+        isPublic: j.is_public,
         quotes: (quotesData || [])
           .filter(q => q.job_id === j.id)
           .map(q => ({
@@ -169,7 +170,7 @@ export default function App() {
       location: data.location || 'UK',
       rating: null,
       bio: data.bio || '',
-      companies_house_link: data.companiesHouseLink || null
+      companies_house_link: data.companies_house_link || null
     };
 
     const { error } = await supabase.from('profiles').insert([newUserRecord]);
@@ -270,10 +271,16 @@ export default function App() {
         is_public: job.isPublic || false
       }]);
 
-      if (error) throw error;
+      if (error) {
+        if (error.message.includes("is_public")) {
+          throw new Error("Supabase schema mismatch: Please ensure the 'is_public' column exists in your 'jobs' table.");
+        }
+        throw error;
+      }
       setJobs(prev => [job, ...prev]);
     } catch (e: any) {
       alert(`Job post failed: ${e.message}`);
+      console.error("Full Error:", e);
     }
   }, []);
 
