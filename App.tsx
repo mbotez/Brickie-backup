@@ -256,9 +256,13 @@ export default function App() {
 
   const handleAddJob = useCallback(async (job: Job) => {
     try {
+      // Clean up homeowner_id: if it's an empty string or 'guest', send null.
+      // Database foreign keys allow NULL but not invalid strings.
+      const homeownerId = (job.homeownerId && job.homeownerId !== 'guest') ? job.homeownerId : null;
+
       const { error } = await supabase.from('jobs').insert([{
         id: job.id,
-        homeowner_id: job.homeownerId,
+        homeowner_id: homeownerId,
         title: job.title,
         description: job.description,
         location: job.location,
@@ -274,6 +278,9 @@ export default function App() {
       if (error) {
         if (error.message.includes("is_public")) {
           throw new Error("Supabase schema mismatch: Please ensure the 'is_public' column exists in your 'jobs' table.");
+        }
+        if (error.message.includes("homeowner_id")) {
+           throw new Error(`Database Error: The user ID '${job.homeownerId}' is invalid or doesn't exist in profiles.`);
         }
         throw error;
       }

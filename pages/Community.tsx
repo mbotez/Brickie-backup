@@ -39,7 +39,9 @@ export const Community: React.FC<CommunityProps> = ({ jobs, currentUser, addJob 
     if (addJob) {
       const newPost: Job = {
         id: `comm-${Date.now()}`,
-        homeownerId: currentUser?.id || 'guest',
+        // Use undefined for guest posts. 
+        // App.tsx handleAddJob will convert this to null for the database.
+        homeownerId: currentUser?.id || '', 
         title: questionText.slice(0, 40) + (questionText.length > 40 ? '...' : ''),
         description: questionText,
         location: currentUser?.location || 'London',
@@ -137,7 +139,7 @@ export const Community: React.FC<CommunityProps> = ({ jobs, currentUser, addJob 
                   <span className="text-[10px] font-black text-salmon uppercase tracking-[0.3em] mb-1.5 block">Community Advice</span>
                   <h3 className="text-2xl font-display font-black text-stone-900 uppercase tracking-tight">Ask the experts</h3>
                </div>
-               <button onClick={() => !isSubmitting && setIsAsking(false)} className="text-stone-300 hover:text-stone-600 text-4xl font-light leading-none">&times;</button>
+               <button onClick={() => !isSubmitting && setIsAsking(false)} className="text-stone-300 hover:text-stone-600 text-4xl font-light none">&times;</button>
             </div>
 
             <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-10 space-y-8 no-scrollbar">
