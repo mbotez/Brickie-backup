@@ -14,6 +14,7 @@ interface LayoutProps {
 
 export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser, onSignup, onLogin, children }) => {
   const [isResourcesOpen, setIsResourcesOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSignupOpen, setIsSignupOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -47,6 +48,8 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
   // Close mobile menu on navigation
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setIsProfileOpen(false);
+    setIsResourcesOpen(false);
   }, [location.pathname]);
 
   // Handle outside click for mobile menu
@@ -175,22 +178,48 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
             {/* Desktop Auth Section */}
             <div className="hidden md:flex items-center gap-4 border-l border-stone-200 pl-6">
               {currentUser ? (
-                <>
-                  <div className="flex flex-col items-end">
-                      <span className="text-[9px] text-stone-400 uppercase font-bold tracking-[0.2em] mb-0.5">Account</span>
-                      <select
-                        className="text-xs font-bold text-stone-900 bg-transparent border-none focus:ring-0 p-0 cursor-pointer text-right hover:text-salmon transition-colors"
-                        value={currentUser.id}
-                        onChange={(e) => onSwitchUser(e.target.value)}
-                      >
-                        {users.map(u => (
-                          <option key={u.id} value={u.id}>{u.name}</option>
-                        ))}
-                        <option value="logout">Sign Out</option>
-                      </select>
-                  </div>
-                  <img src={currentUser.avatarUrl} alt="Avatar" className="h-9 w-9 rounded-full border border-stone-100 object-cover grayscale-[20%]" />
-                </>
+                <div className="flex items-center gap-3">
+                   <div 
+                      className="relative h-full flex items-center"
+                      onMouseEnter={() => setIsProfileOpen(true)}
+                      onMouseLeave={() => setIsProfileOpen(false)}
+                   >
+                     <button 
+                        className={`bg-salmon text-white px-5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-[0.1em] flex items-center gap-2 transition-all shadow-sm hover:scale-[1.02] active:scale-[0.98] ${isProfileOpen ? 'ring-2 ring-salmon/20' : ''}`}
+                     >
+                       Profile
+                       <svg className={`w-3 h-3 transition-transform ${isProfileOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" />
+                       </svg>
+                     </button>
+
+                     {isProfileOpen && (
+                        <div className="absolute top-full right-0 w-48 bg-white border border-stone-100 shadow-2xl rounded-xl py-2 mt-[-5px] animate-fade-in origin-top-right">
+                          <Link to={`/profile/${currentUser.id}`} className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors">Profile</Link>
+                          <Link to="/messages" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors border-t border-stone-50">Messages</Link>
+                          <Link to="/settings" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors border-t border-stone-50">Settings</Link>
+                          <Link to="/support" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors border-t border-stone-50">Help</Link>
+                          
+                          <div className="border-t border-stone-50 mt-2 pt-2">
+                             <div className="px-6 py-2">
+                                <span className="text-[8px] font-black text-stone-300 uppercase tracking-widest block mb-2">Switch Account</span>
+                                <select
+                                  className="w-full text-[9px] font-black text-stone-900 bg-stone-50 border border-stone-100 rounded-lg p-2 outline-none"
+                                  value={currentUser.id}
+                                  onChange={(e) => onSwitchUser(e.target.value)}
+                                >
+                                  {users.map(u => (
+                                    <option key={u.id} value={u.id}>{u.name}</option>
+                                  ))}
+                                  <option value="logout">Sign Out</option>
+                                </select>
+                             </div>
+                          </div>
+                        </div>
+                     )}
+                   </div>
+                   <img src={currentUser.avatarUrl} alt="Avatar" className="h-10 w-10 rounded-xl border-2 border-white shadow-md object-cover grayscale-[10%]" />
+                </div>
               ) : (
                 <div className="flex items-center gap-6">
                   <button 
@@ -269,23 +298,20 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
                   </div>
 
                   <div className="px-6 pb-3 mb-3 border-b border-stone-50">
-                    <p className="text-[9px] font-black text-stone-300 uppercase tracking-widest mb-1">Resources</p>
+                    <p className="text-[9px] font-black text-stone-300 uppercase tracking-widest mb-1">Account & Resources</p>
                     <div className="space-y-1">
+                      <Link to="/messages" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Messages</Link>
                       <Link to="/community" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Community Hub</Link>
                       <Link to="/blog-and-info" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Blog & Info</Link>
-                      {currentUser?.role === UserRole.TRADESPERSON && (
-                        <>
-                          <Link to="/tools" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Trade Tools</Link>
-                          <Link to="/finance" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Earnings</Link>
-                        </>
-                      )}
+                      <Link to="/settings" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Settings</Link>
+                      <Link to="/support" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Help</Link>
                     </div>
                   </div>
 
                   <div className="px-6 pt-1">
                     {currentUser ? (
                       <div className="space-y-3">
-                        <p className="text-[9px] font-black text-stone-300 uppercase tracking-widest mb-1">Profile</p>
+                        <p className="text-[9px] font-black text-stone-300 uppercase tracking-widest mb-1">Switch Identity</p>
                         <select
                           className="w-full text-[11px] font-black text-stone-900 bg-stone-50 border border-stone-100 rounded-lg p-2 uppercase tracking-widest mb-2"
                           value={currentUser.id}

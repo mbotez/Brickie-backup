@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { User, UserRole, Job, JobStatus, Review } from '../types';
+import { User, UserRole, Job, JobStatus, Review, SupportTicket } from '../types';
 import { Link, useLocation, useParams, useNavigate } from 'react-router-dom';
 import { JobDetail } from './JobDetail';
 
@@ -9,16 +9,17 @@ interface JobsProps {
   users: User[];
   jobs: Job[];
   addJob: (job: Job) => void;
-  updateJob: (job: Job) => void;
+  updateJob: (job: Job) => Promise<void>;
   deleteJob: (jobId: string) => void;
   addReview: (jobId: string, review: Review) => void;
   addFinancialRecord: (record: any) => void;
+  addSupportTicket: (ticket: SupportTicket) => Promise<void>;
   onSignup: (data: any, role?: UserRole) => Promise<User | null>;
   onLogin: (email: string, password: string) => { user?: User; error?: string };
   viewMode?: 'my-projects' | 'browse';
 }
 
-export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, updateJob, deleteJob, addReview, addFinancialRecord, onSignup, onLogin, viewMode = 'my-projects' }) => {
+export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, updateJob, deleteJob, addReview, addFinancialRecord, addSupportTicket, onSignup, onLogin, viewMode = 'my-projects' }) => {
   const { id: selectedJobId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -31,10 +32,8 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
   const [guestAccountNudge, setGuestAccountNudge] = useState(false);
   const [showAllJobs, setShowAllJobs] = useState(false);
   
-  // New state to hold project data before DB submission for guests
   const [pendingJob, setPendingJob] = useState<Job | null>(null);
 
-  // Wizard Form Data
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [additionalDetails, setAdditionalDetails] = useState('');
   const [selectedPhotos, setSelectedPhotos] = useState<FileList | null>(null);
@@ -42,7 +41,6 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
   const [email, setEmail] = useState(currentUser?.email || '');
   const [name, setName] = useState(currentUser?.name || '');
 
-  // Wizard Login Data
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
@@ -121,13 +119,11 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       photoUrls: photoUrls.length > 0 ? photoUrls : undefined
     };
     
-    // Only call addJob (which triggers DB write) if we have a real user ID
     if (userIdOverride || currentUser) {
       addJob(newJob);
       setIsCreating(false);
       navigate('/jobs');
     } else {
-      // Hold locally for guest conversion nudge
       setPendingJob(newJob);
       setWizardStep(3);
       setGuestAccountNudge(true);
@@ -143,7 +139,6 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
         password: 'password123' 
       });
       if (result && pendingJob) {
-        // Now submit to DB with the correct homeowner ID
         addJob({ ...pendingJob, homeownerId: result.id });
         setPendingJob(null);
         setIsCreating(false);
@@ -314,7 +309,6 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       <div className="space-y-12 animate-fade-in">
         {tradeSpecific}
 
-        {/* Common Fields for All Trades */}
         <div className="space-y-10 pt-8 border-t border-stone-100">
            <div className="space-y-3">
              <label className={labelClass}>Any other details you'd like us to know about your project?</label>
@@ -446,7 +440,12 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
       }
       return true;
     } else {
-      return j.homeownerId === currentUser?.id || j.assignedTradespersonId === currentUser?.id;
+      // "My Projects" should include homeowner jobs OR pros who are assigned, have quoted, or have messaged.
+      const isParticipant = j.homeownerId === currentUser?.id || j.assignedTradespersonId === currentUser?.id;
+      const hasQuoteFromMe = j.quotes.some(q => q.tradespersonId === currentUser?.id);
+      const hasMessageFromMe = j.messages.some(m => m.senderId === currentUser?.id || m.recipientId === currentUser?.id);
+      
+      return isParticipant || hasQuoteFromMe || hasMessageFromMe;
     }
   });
 
@@ -475,7 +474,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
           <span className="text-[9px] font-black text-salmon uppercase tracking-widest">{job.category}</span>
           <h3 className="font-display font-bold text-stone-900 text-xl uppercase tracking-tight group-hover:text-salmon transition-colors">{job.title}</h3>
         </div>
-        <span className={`px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest ${isCompleted(job.status) ? 'bg-green-50 text-green-600' : 'bg-stone-50 text-stone-400'}`}>
+        <span className={`px-3 py-1 rounded-full text-[8px] font-black uppercase tracking-widest ${isCompleted(job.status) ? 'bg-green-50 text-green-600' : job.status === JobStatus.CONTACTED ? 'bg-amber-50 text-amber-600 border border-amber-100' : 'bg-stone-50 text-stone-400'}`}>
           {formatStatus(job.status)}
         </span>
       </div>
@@ -536,6 +535,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
           onDeleteJob={deleteJob} 
           addReview={addReview}
           addFinancialRecord={addFinancialRecord}
+          addSupportTicket={addSupportTicket}
         />
       ) : (
         <div className="space-y-16 animate-fade-in">
@@ -569,7 +569,6 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
         </div>
       )}
 
-      {/* Category Selection Modal */}
       {isSelectingCategory && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => setIsSelectingCategory(false)}></div>
@@ -596,7 +595,6 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
         </div>
       )}
 
-      {/* Wizard Modal */}
       {isCreating && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => !guestAccountNudge && resetForm()}></div>

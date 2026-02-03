@@ -1,5 +1,4 @@
 
-
 export enum UserRole {
   HOMEOWNER = 'HOMEOWNER',
   TRADESPERSON = 'TRADESPERSON',
@@ -8,6 +7,7 @@ export enum UserRole {
 
 export enum JobStatus {
   OPEN = 'OPEN',
+  CONTACTED = 'CONTACTED',
   QUOTED = 'QUOTED',
   CONTRACT_PENDING = 'CONTRACT_PENDING',
   CONTRACT_SIGNED = 'CONTRACT_SIGNED',
@@ -63,37 +63,12 @@ export interface Comment {
   timestamp: number;
 }
 
-export interface MaterialItem {
-  id: string;
-  name: string;
-  cost: number;
-}
-
 export interface Quote {
   id: string;
   tradespersonId: string;
   labor: number;
-  items?: MaterialItem[];
-  materialsCost: number;
-  materialsMarkup: number;
   description: string;
   status: 'PENDING' | 'ACCEPTED_FULL' | 'ACCEPTED_LABOR' | 'REJECTED';
-}
-
-export interface Contract {
-  id: string;
-  terms: string;
-  signedByHomeowner: boolean;
-  signedByTradesperson: boolean;
-  timestamp: number;
-}
-
-export interface Invoice {
-  id: string;
-  amount: number;
-  details: string;
-  status: 'PENDING' | 'PAID';
-  issuedDate: number;
 }
 
 export interface Job {
@@ -114,9 +89,6 @@ export interface Job {
   scheduledDate?: number;
   messages: Message[];
   quotes: Quote[];
-  contract?: Contract;
-  invoice?: Invoice;
-  renovationEstimate?: string;
   isPublic?: boolean;
   communityComments?: Comment[];
   review?: Review;
@@ -138,16 +110,25 @@ export interface FinancialRecord {
   receiptUrl?: string;
 }
 
+export interface TicketResponse {
+  id: string;
+  senderId: string;
+  text: string;
+  timestamp: number;
+}
+
 export interface SupportTicket {
   id: string;
   userId: string;
+  jobId?: string;
   subject: string;
   description: string;
   status: 'OPEN' | 'RESOLVED';
   type: 'DISPUTE' | 'SUPPORT';
+  photoUrls?: string[];
+  responses?: TicketResponse[];
 }
 
-// Added ShopItem interface to fix missing export error in Shop.tsx
 export interface ShopItem {
   id: string;
   name: string;
