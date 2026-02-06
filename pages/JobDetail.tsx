@@ -43,6 +43,34 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
   const assignedPro = useMemo(() => users.find(u => u.id === job?.assignedTradespersonId), [users, job?.assignedTradespersonId]);
   const myQuote = useMemo(() => job?.quotes.find(q => q.tradespersonId === currentUser?.id), [job?.quotes, currentUser?.id]);
 
+  const jobThreads = useMemo(() => {
+    if (!isHomeowner || !job || !currentUser) return [];
+    const participants = new Set<string>();
+    
+    job.messages.forEach(m => {
+      if (m.senderId !== currentUser.id) participants.add(m.senderId);
+      if (m.recipientId !== currentUser.id) participants.add(m.recipientId);
+    });
+    
+    job.quotes.forEach(q => participants.add(q.tradespersonId));
+    
+    return Array.from(participants).map(pid => {
+      const u = users.find(user => user.id === pid);
+      if (!u) return null;
+      const threadMsgs = job.messages.filter(m => 
+        (m.senderId === pid && m.recipientId === currentUser.id) ||
+        (m.senderId === currentUser.id && m.recipientId === pid)
+      ).sort((a, b) => b.timestamp - a.timestamp);
+      
+      return {
+        user: u,
+        lastMessage: threadMsgs[0],
+        timestamp: threadMsgs[0]?.timestamp || job.postedDate
+      };
+    }).filter((t): t is { user: User; lastMessage: Message | undefined; timestamp: number } => t !== null)
+      .sort((a, b) => b.timestamp - a.timestamp);
+  }, [job, isHomeowner, users, currentUser?.id]);
+
   const visibleQuotes = useMemo(() => {
     if (!job) return [];
     if (isAdmin || isHomeowner) return job.quotes;
@@ -59,9 +87,16 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
 
   useEffect(() => {
     if (!job) return;
-    if (isTradesperson) setSelectedThreadId(job.homeownerId);
-    else if (isHomeowner && job.assignedTradespersonId) setSelectedThreadId(job.assignedTradespersonId);
-  }, [isTradesperson, isHomeowner, job?.homeownerId, job?.assignedTradespersonId]);
+    if (isTradesperson) {
+      setSelectedThreadId(job.homeownerId);
+    } else if (isHomeowner) {
+      if (job.assignedTradespersonId) {
+        setSelectedThreadId(job.assignedTradespersonId);
+      } else if (jobThreads.length > 0 && !selectedThreadId) {
+        setSelectedThreadId(jobThreads[0].user.id);
+      }
+    }
+  }, [isTradesperson, isHomeowner, job?.homeownerId, job?.assignedTradespersonId, jobThreads.length]);
 
   useEffect(() => {
     if (myQuote) {
@@ -145,13 +180,14 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
     } finally { setIsProcessing(false); }
   };
 
+  // Fixed: handleDeclineVariation now correctly uses job.quotes instead of the undefined variable updatedQuotes.
   const handleDeclineVariation = async () => {
     if (!job.pendingVariation || !job.assignedTradespersonId || !currentUser || isProcessing) return;
     setIsProcessing(true);
     try {
       const targetProId = job.assignedTradespersonId;
       const newMessage: Message = { id: `m${Date.now()}`, senderId: currentUser.id, recipientId: targetProId, text: "Variation declined.", timestamp: Date.now() };
-      await updateJob({ ...job, pendingVariation: undefined, messages: [...job.messages, newMessage] });
+      await updateJob({ ...job, quotes: job.quotes, pendingVariation: undefined, messages: [...job.messages, newMessage] });
     } finally { setIsProcessing(false); }
   };
 
@@ -186,6 +222,36 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
     alert("Thank you for your review!");
   };
 
+  const handleDeleteProject = () => {
+    onDeleteJob(job.id);
+    navigate('/jobs');
+  };
+
+  const handleSubmitSupport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supportSubject.trim() || !supportDesc.trim() || !currentUser) return;
+    setIsProcessing(true);
+    try {
+      const ticket: SupportTicket = {
+        id: `t-${Date.now()}`,
+        userId: currentUser.id,
+        jobId: job.id,
+        subject: supportSubject,
+        description: supportDesc,
+        status: 'OPEN',
+        type: 'SUPPORT',
+        responses: []
+      };
+      await addSupportTicket(ticket);
+      alert("Support request sent. We'll get back to you shortly.");
+      setIsSupportModalOpen(false);
+      setSupportSubject('');
+      setSupportDesc('');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const steps = [
     { id: JobStatus.OPEN, label: 'Brief' },
     { id: JobStatus.QUOTED, label: 'Quotes' },
@@ -196,7 +262,7 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
   const inputClass = "w-full bg-stone-50 border border-stone-200 rounded-xl px-5 py-4 text-sm font-medium outline-none focus:border-salmon transition-all shadow-sm";
 
   return (
-    <div className="max-w-6xl mx-auto pb-20 animate-fade-in px-4">
+    <div className={`mx-auto pb-20 animate-fade-in px-4 ${isTradesperson ? 'max-w-[1400px]' : 'max-w-6xl'}`}>
       <div className="mb-12">
         <div className="flex justify-between items-center mb-4 px-2">
            {steps.map((step, idx) => (
@@ -220,24 +286,46 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
            </span>
         </div>
         <div className="max-w-2xl">
-          <span className="text-[10px] font-black text-salmon uppercase tracking-[0.3em] mb-3 block">{job.category} Project</span>
-          <h1 className="text-5xl font-display font-black text-stone-900 uppercase tracking-tighter leading-[0.9] mb-6">{job.title}</h1>
-          <p className="text-lg text-stone-500 font-medium italic">"{job.description}"</p>
+          <span className="hidden md:block text-[10px] font-black text-salmon uppercase tracking-[0.3em] mb-3">{job.category} Project</span>
+          <h1 className="text-3xl md:text-5xl font-display font-black text-stone-900 uppercase tracking-tighter leading-[0.9] mb-6">{job.title}</h1>
+          <div className="space-y-4 md:space-y-0">
+            {job.description.split('. ').map((part, i) => {
+              const splitPoint = part.indexOf(': ');
+              if (splitPoint !== -1) {
+                const label = part.substring(0, splitPoint);
+                const value = part.substring(splitPoint + 2);
+                return (
+                  <div key={i} className="flex flex-col md:block">
+                    <span className="text-[10px] font-black text-stone-400 uppercase tracking-widest md:hidden">{label}</span>
+                    <span className="text-lg text-stone-500 font-medium italic">
+                      <span className="hidden md:inline font-bold">{label}: </span>
+                      {value}
+                    </span>
+                  </div>
+                );
+              }
+              return <p key={i} className="text-lg text-stone-500 font-medium italic">"{part}"</p>;
+            })}
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-7 space-y-10">
-           <div className="bg-white rounded-[3.5rem] p-10 md:p-12 border border-stone-200 shadow-brickie">
-              <div className="flex justify-between items-center mb-8">
-                 <h2 className="text-3xl font-display font-black uppercase tracking-tighter text-stone-900">Project Quotes</h2>
-                 <span className="text-[10px] font-black text-stone-300 uppercase tracking-widest">{(isHomeowner || isAdmin) ? job.quotes.length : (myQuote ? 1 : 0)} received</span>
+           <div className="bg-white rounded-[3.5rem] p-6 md:p-12 border border-stone-200 shadow-brickie">
+              <div className="flex justify-between items-center mb-8 px-2 md:px-0">
+                 <h2 className="text-3xl font-display font-black uppercase tracking-tighter text-stone-900">
+                    {isTradesperson ? 'Quote' : 'Project Quotes'}
+                 </h2>
+                 {!isTradesperson && (
+                    <span className="text-[10px] font-black text-stone-300 uppercase tracking-widest">{(isHomeowner || isAdmin) ? job.quotes.length : (myQuote ? 1 : 0)} received</span>
+                 )}
               </div>
               
               {isTradesperson && (
-                <div className="mb-10 p-8 bg-stone-50 rounded-[2.5rem] border border-stone-100">
+                <div className="mb-10 p-3 md:p-8 bg-stone-50 rounded-[2.5rem] border border-stone-100">
                   {myQuote ? (
-                    <div className="space-y-6">
+                    <div className="space-y-6 p-4">
                       <div className="flex justify-between items-end">
                         <div>
                           <p className="text-[10px] font-black text-stone-300 uppercase tracking-widest mb-1">Your Submission</p>
@@ -262,20 +350,22 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
                     </div>
                   ) : (
                     <div className="space-y-6">
-                       <textarea className={`${inputClass} h-32 resize-none`} placeholder="What's included in your quote?" value={inlineQuoteDescription} onChange={e => setInlineQuoteDescription(e.target.value)} />
-                       <div className="flex gap-4">
-                         <input type="number" className={inputClass} placeholder="Labor Total (£)" value={inlineQuoteAmount} onChange={e => setInlineQuoteAmount(e.target.value)} />
-                         <button onClick={handleSendQuote} className="bg-salmon text-white px-10 py-4 rounded-xl font-black uppercase text-[10px] shadow-lg">Send Quote</button>
+                       <textarea className={`${inputClass} h-32 resize-none w-full`} placeholder="Leave blank if your quote only covers the described items in the project scope. Or add any further details" value={inlineQuoteDescription} onChange={e => setInlineQuoteDescription(e.target.value)} />
+                       <div className="flex flex-col md:flex-row gap-4">
+                         <input type="number" className={`${inputClass} w-full`} placeholder="Labor Total (£)" value={inlineQuoteAmount} onChange={e => setInlineQuoteAmount(e.target.value)} />
+                         <button onClick={handleSendQuote} className="bg-salmon text-white w-full md:w-auto px-10 py-4 rounded-xl font-black uppercase text-[10px] shadow-lg">Send Quote</button>
                        </div>
                     </div>
                   )}
                   {isEditingQuote && (
                     <div className="space-y-6 pt-6 border-t border-stone-200 mt-6">
-                       <textarea className={`${inputClass} h-32 resize-none`} value={inlineQuoteDescription} onChange={e => setInlineQuoteDescription(e.target.value)} />
-                       <div className="flex gap-4">
-                         <input type="number" className={inputClass} value={inlineQuoteAmount} onChange={e => setInlineQuoteAmount(e.target.value)} />
-                         <button onClick={handleSendQuote} className="bg-stone-900 text-white px-8 py-4 rounded-xl font-black uppercase text-[10px]">Update</button>
-                         <button onClick={() => setIsEditingQuote(false)} className="text-[10px] font-black text-stone-300 uppercase px-4">Cancel</button>
+                       <textarea className={`${inputClass} h-32 resize-none w-full`} placeholder="Leave blank if your quote only covers the described items in the project scope. Or add any further details" value={inlineQuoteDescription} onChange={e => setInlineQuoteDescription(e.target.value)} />
+                       <div className="flex flex-col md:flex-row gap-4">
+                         <input type="number" className={`${inputClass} w-full`} value={inlineQuoteAmount} onChange={e => setInlineQuoteAmount(e.target.value)} />
+                         <div className="flex gap-2 w-full md:w-auto">
+                            <button onClick={handleSendQuote} className="flex-1 md:flex-none bg-stone-900 text-white px-8 py-4 rounded-xl font-black uppercase text-[10px]">Update</button>
+                            <button onClick={() => setIsEditingQuote(false)} className="flex-1 md:flex-none text-[10px] font-black text-stone-300 uppercase px-4 bg-white border border-stone-100 rounded-xl">Cancel</button>
+                         </div>
                        </div>
                     </div>
                   )}
@@ -336,7 +426,7 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
               </div>
            </div>
 
-           {job.status === JobStatus.IN_PROGRESS && (isHomeowner || assignedPro?.id === currentUser?.id) && (
+           {job.status === JobStatus.IN_PROGRESS && isHomeowner && (
              <div className="bg-stone-900 text-white rounded-[3.5rem] p-12 shadow-2xl animate-fade-in">
                 <h3 className="text-2xl font-display font-bold tracking-tight mb-4">Build Phase</h3>
                 <p className="text-stone-400 text-sm mb-8 leading-relaxed">Ensure you communicate any variations through the chat. Once the physical works are finished, mark the project as complete.</p>
@@ -347,7 +437,7 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
            {job.status === JobStatus.COMPLETED && isHomeowner && !job.review && (
              <div ref={reviewRef} className="bg-white rounded-[3.5rem] p-10 md:p-12 border border-stone-200 shadow-brickie animate-up scroll-mt-24">
                 <h2 className="text-3xl font-display font-black uppercase tracking-tighter text-stone-900 mb-2">Leave a Review</h2>
-                <p className="text-stone-500 text-sm mb-8 italic font-medium">"{assignedPro?.name || 'Professional'} has completed the work. How was your experience?"</p>
+                <p className="text-stone-50 text-sm mb-8 italic font-medium">"{assignedPro?.name || 'Professional'} has completed the work. How was your experience?"</p>
                 <div className="space-y-8">
                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       {(['quality', 'communication', 'timeliness'] as const).map(key => (
@@ -384,33 +474,110 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
                 <p className="text-sm text-stone-800 font-medium italic">"{job.review.comment || 'No comment provided.'}"</p>
              </div>
            )}
+
+           {isHomeowner && (
+             <div className="bg-stone-50 rounded-[3rem] p-8 border border-stone-100 flex gap-4 items-center justify-center">
+                <button onClick={() => setIsSupportModalOpen(true)} className="flex-1 md:flex-none px-6 py-3 bg-white border border-stone-200 rounded-xl text-[10px] font-black uppercase tracking-widest text-stone-600 hover:border-salmon transition-colors">Contact Support</button>
+                <button onClick={handleDeleteProject} className="flex-1 md:flex-none px-6 py-3 bg-white border border-stone-200 rounded-xl text-[10px] font-black uppercase tracking-widest text-rose-500 hover:border-rose-500 transition-colors">Delete Project</button>
+             </div>
+           )}
         </div>
 
         <div className="lg:col-span-5 bg-white rounded-[3.5rem] border border-stone-200 shadow-brickie flex flex-col h-[700px] overflow-hidden sticky top-32">
-           <div className="px-10 py-8 bg-stone-50/50 border-b border-stone-100 flex justify-between items-center">
+           <div className="px-10 py-8 bg-stone-50/50 border-b border-stone-100 flex justify-between items-center shrink-0">
               <div>
                 <h3 className="text-base font-black text-stone-900 uppercase tracking-widest">Project Chat</h3>
                 {selectedThreadId && <p className="text-[8px] font-black text-salmon uppercase tracking-[0.2em]">Talking to {users.find(u => u.id === selectedThreadId)?.name}</p>}
               </div>
            </div>
            
-           <div className="flex-1 overflow-y-auto p-10 space-y-6 no-scrollbar bg-stone-50/10">
-              {activeMessages.map(msg => (
-                <div key={msg.id} className={`flex flex-col ${msg.senderId === currentUser?.id ? 'items-end' : 'items-start'}`}>
-                  <div className={`max-w-[85%] p-5 rounded-[1.8rem] text-sm font-medium ${msg.senderId === currentUser?.id ? 'bg-stone-900 text-white rounded-tr-none shadow-md' : 'bg-white text-stone-800 border shadow-sm rounded-tl-none'}`}>
-                      {msg.text}
-                  </div>
+           <div className="flex-1 flex overflow-hidden">
+              {isHomeowner && jobThreads.length > 0 && (
+                <div className="w-20 md:w-40 border-r border-stone-100 overflow-y-auto no-scrollbar bg-stone-50/10 shrink-0">
+                   {jobThreads.map(thread => (
+                      <button 
+                         key={thread.user.id}
+                         onClick={() => setSelectedThreadId(thread.user.id)}
+                         className={`w-full p-4 flex flex-col items-center text-center transition-all border-b border-stone-50 hover:bg-stone-50 ${selectedThreadId === thread.user.id ? 'bg-salmon/5 border-l-4 border-l-salmon' : 'border-l-4 border-l-transparent'}`}
+                      >
+                         <img src={thread.user.avatarUrl} className="w-10 h-10 rounded-xl object-cover mb-2" alt="" />
+                         <span className="text-[8px] font-black text-stone-900 uppercase truncate w-full">{thread.user.name.split(' ')[0]}</span>
+                         {thread.lastMessage && (
+                            <span className="text-[6px] font-black text-stone-300 uppercase mt-1">
+                               {new Date(thread.lastMessage.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                         )}
+                      </button>
+                   ))}
                 </div>
-              ))}
-              <div ref={chatEndRef} />
-           </div>
+              )}
 
-           <form onSubmit={(e) => { e.preventDefault(); handleSendMessage(messageText, selectedThreadId!); setMessageText(''); }} className="p-8 bg-white border-t border-stone-100 flex gap-4">
-              <input type="text" placeholder="Type message..." className="flex-1 bg-stone-50 border border-stone-200 rounded-2xl px-6 py-4 text-sm font-medium outline-none focus:border-salmon transition-all shadow-sm" value={messageText} onChange={e => setMessageText(e.target.value)} />
-              <button type="submit" disabled={!messageText.trim() || !selectedThreadId} className="bg-stone-900 text-white px-8 py-4 rounded-2xl font-black uppercase text-[10px] shadow-xl">Send</button>
-           </form>
+              <div className="flex-1 flex flex-col overflow-hidden">
+                 <div className="flex-1 overflow-y-auto p-6 md:p-10 space-y-6 no-scrollbar bg-stone-50/5">
+                    {activeMessages.length === 0 ? (
+                       <div className="h-full flex flex-col items-center justify-center text-stone-300 font-black uppercase tracking-widest text-[10px] text-center p-10">
+                          {selectedThreadId ? `Start the conversation with ${users.find(u => u.id === selectedThreadId)?.name}!` : 'Select a professional to start chatting'}
+                       </div>
+                    ) : (
+                       activeMessages.map(msg => (
+                          <div key={msg.id} className={`flex flex-col ${msg.senderId === currentUser?.id ? 'items-end' : 'items-start'}`}>
+                             <div className={`max-w-[85%] p-5 rounded-[1.8rem] text-sm font-medium ${msg.senderId === currentUser?.id ? 'bg-stone-900 text-white rounded-tr-none shadow-md' : 'bg-white text-stone-800 border shadow-sm rounded-tl-none'}`}>
+                                {msg.text}
+                             </div>
+                          </div>
+                       ))
+                    )}
+                    <div ref={chatEndRef} />
+                 </div>
+
+                 <form onSubmit={(e) => { e.preventDefault(); handleSendMessage(messageText, selectedThreadId!); setMessageText(''); }} className={`p-6 md:p-8 bg-white border-t border-stone-100 flex ${isTradesperson ? 'flex-col' : 'gap-4'}`}>
+                    <input 
+                       type="text" 
+                       placeholder="Type message..." 
+                       disabled={!selectedThreadId}
+                       className={`flex-1 bg-stone-50 border border-stone-200 rounded-2xl px-6 py-4 text-sm font-medium outline-none focus:border-salmon transition-all shadow-sm ${!selectedThreadId ? 'opacity-50' : ''}`} 
+                       value={messageText} 
+                       onChange={e => setMessageText(e.target.value)} 
+                    />
+                    <button 
+                       type="submit" 
+                       disabled={!messageText.trim() || !selectedThreadId} 
+                       className={`bg-stone-900 text-white px-8 py-4 rounded-2xl font-black uppercase text-[10px] shadow-xl ${isTradesperson ? 'w-full mt-4' : 'h-max'}`}
+                    >
+                       Send
+                    </button>
+                 </form>
+              </div>
+           </div>
         </div>
       </div>
+
+      {/* Support Modal */}
+      {isSupportModalOpen && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+           <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => !isProcessing && setIsSupportModalOpen(false)}></div>
+           <div className="relative bg-white rounded-[3rem] shadow-2xl w-full max-w-lg p-10 md:p-14 animate-slide-up">
+              <div className="flex justify-between items-center mb-10">
+                 <h2 className="text-3xl font-display font-black text-stone-900 uppercase tracking-tighter">Support Request</h2>
+                 <button onClick={() => !isProcessing && setIsSupportModalOpen(false)} className="text-stone-300 hover:text-stone-900 text-4xl leading-none font-light">&times;</button>
+              </div>
+              <form onSubmit={handleSubmitSupport} className="space-y-6">
+                 <div className="space-y-1">
+                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Subject</label>
+                    <input type="text" required placeholder="Project Help / Dispute / Question" className={inputClass} value={supportSubject} onChange={e => setSupportSubject(e.target.value)} />
+                 </div>
+                 <div className="space-y-1">
+                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Describe the issue</label>
+                    <textarea required className="w-full bg-stone-50 border border-stone-200 rounded-xl px-6 py-4 text-sm font-medium outline-none focus:border-salmon transition-all shadow-sm resize-none h-40" placeholder="Please provide details about your request..." value={supportDesc} onChange={(e) => setSupportDesc(e.target.value)} />
+                 </div>
+                 <button type="submit" disabled={isProcessing} className="w-full bg-stone-900 text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl flex items-center justify-center gap-3">
+                   {isProcessing && <div className="w-3 h-3 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>}
+                   Submit Support Ticket
+                 </button>
+              </form>
+           </div>
+        </div>
+      )}
     </div>
   );
 };

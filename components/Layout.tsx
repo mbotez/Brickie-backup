@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { User, UserRole } from '../types';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -24,7 +23,8 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
   
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [signupForm, setSignupForm] = useState({
-    name: '',
+    firstName: '',
+    lastName: '',
     email: '',
     password: '',
     confirmPassword: '',
@@ -108,7 +108,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
     setIsSubmitting(true);
     try {
       const result = await onSignup({
-        name: signupForm.name,
+        name: `${signupForm.firstName} ${signupForm.lastName}`.trim(),
         email: signupForm.email,
         password: signupForm.password,
         postcode: signupForm.postcode
@@ -117,7 +117,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
       if (result) {
         setSignupSuccess(result);
         setIsSignupOpen(false);
-        setSignupForm({ name: '', email: '', password: '', confirmPassword: '', postcode: '' });
+        setSignupForm({ firstName: '', lastName: '', email: '', password: '', confirmPassword: '', postcode: '' });
       }
     } catch (err: any) {
       console.error("Signup UI Exception:", err);
@@ -429,26 +429,36 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
             <form onSubmit={handleSignupSubmit} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Full Name</label>
+                  <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Name</label>
                   <input 
                     type="text" 
                     required 
                     className={inputClass} 
-                    value={signupForm.name}
-                    onChange={e => setSignupForm({...signupForm, name: e.target.value})}
+                    value={signupForm.firstName}
+                    onChange={e => setSignupForm({...signupForm, firstName: e.target.value})}
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Postcode</label>
+                  <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Surname</label>
                   <input 
                     type="text" 
                     required 
                     className={inputClass} 
-                    placeholder="e.g. SW1 1AA"
-                    value={signupForm.postcode}
-                    onChange={e => setSignupForm({...signupForm, postcode: e.target.value})}
+                    value={signupForm.lastName}
+                    onChange={e => setSignupForm({...signupForm, lastName: e.target.value})}
                   />
                 </div>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Postcode</label>
+                <input 
+                  type="text" 
+                  required 
+                  className={inputClass} 
+                  placeholder="e.g. SW1 1AA"
+                  value={signupForm.postcode}
+                  onChange={e => setSignupForm({...signupForm, postcode: e.target.value})}
+                />
               </div>
               <div className="space-y-1">
                 <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Email Address</label>
