@@ -15,9 +15,11 @@ interface SupportProps {
 export const Support: React.FC<SupportProps> = ({ currentUser, tickets, jobs, users, addSupportTicket, respondToTicket }) => {
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [responseText, setResponseText] = useState('');
+  const [responsePhotos, setResponsePhotos] = useState<FileList | null>(null);
   const [isNewTicketModalOpen, setIsNewTicketModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // New Ticket Form State
   const [newSubject, setNewSubject] = useState('');
@@ -46,17 +48,30 @@ export const Support: React.FC<SupportProps> = ({ currentUser, tickets, jobs, us
 
   const handleSendResponse = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!responseText.trim() || !activeTicket) return;
+    if ((!responseText.trim() && (!responsePhotos || responsePhotos.length === 0)) || !activeTicket) return;
+
+    const photoUrls: string[] = [];
+    if (responsePhotos) {
+      for (let i = 0; i < responsePhotos.length; i++) {
+        const file = responsePhotos[i];
+        if (file) {
+          photoUrls.push(URL.createObjectURL(file as Blob));
+        }
+      }
+    }
 
     const response: TicketResponse = {
       id: `res-${Date.now()}`,
       senderId: currentUser.id,
       text: responseText,
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      photoUrls: photoUrls.length > 0 ? photoUrls : undefined
     };
 
     await respondToTicket(activeTicket.id, response);
     setResponseText('');
+    setResponsePhotos(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleCreateTicket = async (e: React.FormEvent) => {
@@ -178,6 +193,15 @@ export const Support: React.FC<SupportProps> = ({ currentUser, tickets, jobs, us
                 <div className="max-w-[85%] p-6 rounded-[2rem] bg-white border border-stone-100 text-sm font-medium shadow-sm">
                   <p className="text-[8px] font-black text-stone-300 uppercase tracking-widest mb-2">Original Request</p>
                   {activeTicket.description}
+                  {activeTicket.photoUrls && activeTicket.photoUrls.length > 0 && (
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      {activeTicket.photoUrls.map((url, idx) => (
+                        <a key={idx} href={url} target="_blank" rel="noreferrer" className="aspect-video rounded-lg overflow-hidden border border-stone-100 bg-stone-50">
+                          <img src={url} className="w-full h-full object-cover" alt="" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -188,6 +212,15 @@ export const Support: React.FC<SupportProps> = ({ currentUser, tickets, jobs, us
                   <div key={res.id} className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
                     <div className={`max-w-[75%] p-5 rounded-[1.8rem] text-sm font-medium ${isMine ? 'bg-stone-900 text-white rounded-tr-none' : 'bg-salmon text-white rounded-tl-none shadow-md'}`}>
                       {res.text}
+                      {res.photoUrls && res.photoUrls.length > 0 && (
+                        <div className="mt-3 grid grid-cols-1 gap-2">
+                          {res.photoUrls.map((url, idx) => (
+                            <a key={idx} href={url} target="_blank" rel="noreferrer" className="aspect-video rounded-xl overflow-hidden border border-white/20">
+                              <img src={url} className="w-full h-full object-cover" alt="" />
+                            </a>
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <span className="text-[8px] font-black text-stone-300 uppercase tracking-widest mt-1.5 px-2">
                       {isMine ? 'Me' : 'Brickie Support'} • {new Date(res.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -199,22 +232,49 @@ export const Support: React.FC<SupportProps> = ({ currentUser, tickets, jobs, us
             </div>
 
             {activeTicket.status === 'OPEN' && (
-              <form onSubmit={handleSendResponse} className="p-8 border-t border-stone-100 bg-white flex gap-4">
-                <input 
-                  type="text" 
-                  placeholder="Type a message to support..." 
-                  className="flex-1 bg-stone-50 border border-stone-200 rounded-2xl px-6 py-4 text-sm font-medium outline-none focus:border-salmon transition-all shadow-sm"
-                  value={responseText}
-                  onChange={e => setResponseText(e.target.value)}
-                />
-                <button 
-                  type="submit"
-                  disabled={!responseText.trim()}
-                  className="bg-stone-900 text-white px-10 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl disabled:opacity-50 transition-all hover:scale-[1.02] active:scale-[0.98]"
-                >
-                  Send
-                </button>
-              </form>
+              <div className="p-8 border-t border-stone-100 bg-white space-y-4">
+                {responsePhotos && responsePhotos.length > 0 && (
+                  <div className="flex gap-2 p-2 bg-stone-50 rounded-xl border border-stone-100 animate-fade-in">
+                    {Array.from(responsePhotos).map((file, i) => (
+                      <div key={i} className="w-12 h-12 rounded-lg bg-stone-200 flex items-center justify-center text-[10px] font-black text-stone-500 overflow-hidden">
+                        <img src={URL.createObjectURL(file as Blob)} className="w-full h-full object-cover" alt="" />
+                      </div>
+                    ))}
+                    <button onClick={() => setResponsePhotos(null)} className="ml-auto p-2 text-stone-300 hover:text-salmon text-xl">&times;</button>
+                  </div>
+                )}
+                <form onSubmit={handleSendResponse} className="flex gap-4">
+                  <input 
+                    type="file" 
+                    multiple 
+                    className="hidden" 
+                    id="support-response-upload" 
+                    ref={fileInputRef}
+                    onChange={e => setResponsePhotos(e.target.files)}
+                    accept="image/*"
+                  />
+                  <label 
+                    htmlFor="support-response-upload" 
+                    className="w-14 h-14 bg-stone-50 border border-stone-100 rounded-2xl flex items-center justify-center text-xl cursor-pointer hover:bg-stone-100 transition-colors shadow-sm"
+                  >
+                    📸
+                  </label>
+                  <input 
+                    type="text" 
+                    placeholder="Type a message to support..." 
+                    className="flex-1 bg-stone-50 border border-stone-200 rounded-2xl px-6 py-4 text-sm font-medium outline-none focus:border-salmon transition-all shadow-sm"
+                    value={responseText}
+                    onChange={e => setResponseText(e.target.value)}
+                  />
+                  <button 
+                    type="submit"
+                    disabled={!responseText.trim() && (!responsePhotos || responsePhotos.length === 0)}
+                    className="bg-stone-900 text-white px-10 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl disabled:opacity-50 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  >
+                    Send
+                  </button>
+                </form>
+              </div>
             )}
           </>
         ) : (
@@ -254,7 +314,9 @@ export const Support: React.FC<SupportProps> = ({ currentUser, tickets, jobs, us
                 >
                   <option value="">General Support / No Specific Project</option>
                   {myJobs.map(job => (
-                    <option key={job.id} value={job.id}>{job.title}</option>
+                    <option key={job.id} value={job.id}>
+                      {job.title} ({new Date(job.postedDate).toLocaleDateString()})
+                    </option>
                   ))}
                 </select>
               </div>

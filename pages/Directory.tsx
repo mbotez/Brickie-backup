@@ -1,16 +1,18 @@
 
 import React, { useState } from 'react';
 import { User, UserRole } from '../types';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 interface DirectoryProps {
   users: User[];
+  currentUser?: User | null;
 }
 
-export const Directory: React.FC<DirectoryProps> = ({ users }) => {
+export const Directory: React.FC<DirectoryProps> = ({ users, currentUser }) => {
   const [filter, setFilter] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
 
+  const isAdmin = currentUser?.role === UserRole.ADMIN;
   const tradespeople = users.filter(u => u.role === UserRole.TRADESPERSON);
   
   const categories = ['All', 'Painting', 'Plastering', 'Kitchen', 'Flooring', 'Tiling', 'Carpentry', 'Builder'];
@@ -28,8 +30,12 @@ export const Directory: React.FC<DirectoryProps> = ({ users }) => {
   return (
     <div className="space-y-12 animate-fade-in pb-20">
       <div className="text-center md:text-left space-y-4">
-        <h1 className="text-3xl md:text-5xl font-display font-black text-stone-900 uppercase tracking-tighter">Professionals directory</h1>
-        <p className="text-lg md:text-xl text-stone-500 font-medium italic">Look through our available categories</p>
+        <h1 className="text-3xl md:text-5xl font-display font-black text-stone-900 uppercase tracking-tighter">
+          {isAdmin ? 'List of tradespeople' : 'Professionals directory'}
+        </h1>
+        <p className="text-lg md:text-xl text-stone-500 font-medium italic">
+          {isAdmin ? 'Manage all registered tradespeople and their approval status.' : 'Look through our available categories'}
+        </p>
       </div>
 
       <div className="bg-white p-8 rounded-[3rem] border border-stone-200 shadow-sm">
@@ -51,8 +57,14 @@ export const Directory: React.FC<DirectoryProps> = ({ users }) => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
         {filteredPros.length > 0 ? (
           filteredPros.map(pro => (
-            <Link to={`/profile/${pro.id}`} key={pro.id} className="group bg-white rounded-[3.5rem] p-10 border border-stone-100 shadow-sm hover:shadow-brickie hover:-translate-y-2 transition-all flex flex-col items-center text-center">
-              <div className="relative mb-8">
+            <Link to={`/profile/${pro.id}`} key={pro.id} className="group bg-white rounded-[3.5rem] p-10 border border-stone-100 shadow-sm hover:shadow-brickie hover:-translate-y-2 transition-all flex flex-col items-center text-center relative overflow-hidden">
+              {isAdmin && (
+                <div className={`absolute top-0 right-0 left-0 py-2 text-[8px] font-black uppercase tracking-[0.2em] ${pro.isVerified ? 'bg-green-500 text-white' : 'bg-stone-100 text-stone-400'}`}>
+                  {pro.isVerified ? 'Approved & Live' : 'Pending Approval'}
+                </div>
+              )}
+              
+              <div className="relative mb-8 mt-4">
                 <img src={pro.avatarUrl} alt={pro.name} className="w-32 h-32 rounded-[2.5rem] object-cover shadow-xl border-4 border-white group-hover:scale-105 transition-transform" />
                 {pro.isVerified && (
                   <div className="absolute -bottom-2 -right-2 bg-green-500 text-white p-2 rounded-full shadow-lg">

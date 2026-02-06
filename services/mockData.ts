@@ -4,6 +4,17 @@ import { User, UserRole, Job, JobStatus, FinancialRecord, SupportTicket } from '
 // Mock Users
 export const MOCK_USERS: User[] = [
   {
+    id: 'admin-01',
+    name: 'Brickie Admin',
+    email: 'admin@brickie.com',
+    password: 'admin123',
+    role: UserRole.ADMIN,
+    isVerified: true,
+    emailVerified: true,
+    avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=admin',
+    location: 'HQ'
+  },
+  {
     id: 'h3',
     name: 'Sarah Stone',
     email: 'sarah@example.com',
@@ -64,21 +75,6 @@ export const MOCK_JOBS: Job[] = [
       }
     ],
     isPublic: false
-  },
-  {
-    id: 'j-open-1',
-    homeownerId: 'h-anon-1',
-    title: 'Living Room Repaint',
-    description: 'Fresh white coat for a 20sqm living room. Walls and ceiling.',
-    location: 'London',
-    postcode: 'SW1A 1AA',
-    urgency: 'SOON',
-    category: 'Painting',
-    status: JobStatus.OPEN,
-    postedDate: Date.now() - 86400000,
-    messages: [],
-    quotes: [],
-    isPublic: true
   }
 ];
 
@@ -87,5 +83,22 @@ export const MOCK_FINANCIALS: FinancialRecord[] = [
 ];
 
 export const MOCK_TICKETS: SupportTicket[] = [
-  { id: 't1', userId: 'h3', subject: 'Question about payment', description: 'Is the payment held in escrow or paid directly?', status: 'OPEN', type: 'SUPPORT' }
+  { 
+    id: 't1', 
+    userId: 'h3', 
+    subject: 'Question about payment', 
+    description: 'Is the payment held in escrow or paid directly?', 
+    status: 'OPEN', 
+    type: 'SUPPORT',
+    responses: [] 
+  },
+  {
+    id: 't2',
+    userId: 'u2',
+    subject: 'Verification Help',
+    description: 'I uploaded my ID but it still says pending. Please check.',
+    status: 'OPEN',
+    type: 'SUPPORT',
+    responses: []
+  }
 ];

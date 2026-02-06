@@ -20,6 +20,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [signupSuccess, setSignupSuccess] = useState<User | null>(null);
+  const [loginError, setLoginError] = useState<string | null>(null);
   
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [signupForm, setSignupForm] = useState({
@@ -45,14 +46,12 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
     }
   }, [location.state]);
 
-  // Close mobile menu on navigation
   useEffect(() => {
     setIsMobileMenuOpen(false);
     setIsProfileOpen(false);
     setIsResourcesOpen(false);
   }, [location.pathname]);
 
-  // Handle outside click for mobile menu
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (mobileMenuRef.current && !mobileMenuRef.current.contains(event.target as Node)) {
@@ -71,22 +70,31 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
     ? "bg-white text-stone-900 shadow-sm font-bold" 
     : "text-stone-700 hover:text-stone-900 hover:bg-stone-100";
 
-  const navItems = [
-    { name: 'My projects', path: '/jobs' },
-    { name: 'Find a Pro', path: '/directory' },
-    ...(currentUser?.role === UserRole.TRADESPERSON ? [{ name: 'Browse jobs', path: '/browse' }] : []),
-    { name: 'How it works', path: '/how-it-works' },
-    ...(currentUser?.role === UserRole.ADMIN ? [{ name: 'Admin', path: '/admin' }] : []),
-  ];
+  const isAdmin = currentUser?.role === UserRole.ADMIN;
+  const isTradesperson = currentUser?.role === UserRole.TRADESPERSON;
+
+  const navItems = isAdmin 
+    ? [
+        { name: 'List of tradespeople', path: '/directory' },
+        { name: 'List of jobs', path: '/admin/jobs' },
+        { name: 'Admin Console', path: '/admin' }
+      ]
+    : [
+        { name: isTradesperson ? 'My jobs' : 'My projects', path: '/jobs' },
+        { name: 'Find a Pro', path: '/directory' },
+        ...(isTradesperson ? [{ name: 'Browse jobs', path: '/browse' }] : []),
+        { name: 'How it works', path: '/how-it-works' },
+      ];
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setLoginError(null);
     const result = onLogin(loginForm.email, loginForm.password);
     if (result.user) {
       setIsLoginOpen(false);
       setLoginForm({ email: '', password: '' });
     } else {
-      alert(result.error || "Invalid email or password.");
+      setLoginError(result.error || "Invalid credentials.");
     }
   };
 
@@ -108,6 +116,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
 
       if (result) {
         setSignupSuccess(result);
+        setIsSignupOpen(false);
         setSignupForm({ name: '', email: '', password: '', confirmPassword: '', postcode: '' });
       }
     } catch (err: any) {
@@ -134,7 +143,6 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
               </Link>
             </div>
 
-            {/* Desktop Navigation */}
             <div className="hidden md:flex space-x-2 items-center h-full">
               {navItems.map((item) => (
                 <Link 
@@ -146,36 +154,37 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
                 </Link>
               ))}
               
-              <div 
-                className="relative h-full flex items-center"
-                onMouseEnter={() => setIsResourcesOpen(true)}
-                onMouseLeave={() => setIsResourcesOpen(false)}
-              >
-                <button 
-                  className={`px-5 py-2 text-[11px] font-black rounded-md transition-all uppercase tracking-[0.1em] flex items-center gap-1 ${location.pathname.startsWith('/community') || location.pathname.startsWith('/finance') || location.pathname.startsWith('/tools') || location.pathname.startsWith('/blog') ? 'bg-white text-stone-900 shadow-sm font-bold' : 'text-stone-700 hover:text-stone-900 hover:bg-stone-100'}`}
+              {!isAdmin && (
+                <div 
+                  className="relative h-full flex items-center"
+                  onMouseEnter={() => setIsResourcesOpen(true)}
+                  onMouseLeave={() => setIsResourcesOpen(false)}
                 >
-                  Resources
-                  <svg className={`w-3 h-3 transition-transform ${isResourcesOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </button>
+                  <button 
+                    className={`px-5 py-2 text-[11px] font-black rounded-md transition-all uppercase tracking-[0.1em] flex items-center gap-1 ${location.pathname.startsWith('/community') || location.pathname.startsWith('/finance') || location.pathname.startsWith('/tools') || location.pathname.startsWith('/blog') ? 'bg-white text-stone-900 shadow-sm font-bold' : 'text-stone-700 hover:text-stone-900 hover:bg-stone-100'}`}
+                  >
+                    Resources
+                    <svg className={`w-3 h-3 transition-transform ${isResourcesOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
 
-                {isResourcesOpen && (
-                  <div className="absolute top-full left-0 w-56 bg-white border border-stone-100 shadow-xl rounded-xl py-2 mt-[-5px] animate-fade-in origin-top">
-                    <Link to="/community" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors">Community Hub</Link>
-                    <Link to="/blog-and-info" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors border-t border-stone-50">Blog & info</Link>
-                    {currentUser?.role === UserRole.TRADESPERSON && (
-                      <>
-                        <Link to="/tools" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors border-t border-stone-50">Professional Tools</Link>
-                        <Link to="/finance" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors">Earnings Dashboard</Link>
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
+                  {isResourcesOpen && (
+                    <div className="absolute top-full left-0 w-56 bg-white border border-stone-100 shadow-xl rounded-xl py-2 mt-[-5px] animate-fade-in origin-top">
+                      <Link to="/community" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors">Community Hub</Link>
+                      <Link to="/blog-and-info" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors border-t border-stone-50">Blog & info</Link>
+                      {currentUser?.role === UserRole.TRADESPERSON && (
+                        <>
+                          <Link to="/tools" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors border-t border-stone-50">Professional Tools</Link>
+                          <Link to="/finance" className="block px-6 py-3 text-[10px] font-black uppercase tracking-widest text-stone-600 hover:text-salmon hover:bg-stone-50 transition-colors">Earnings Dashboard</Link>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
-            {/* Desktop Auth Section */}
             <div className="hidden md:flex items-center gap-4 border-l border-stone-200 pl-6">
               {currentUser ? (
                 <div className="flex items-center gap-3">
@@ -223,7 +232,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
               ) : (
                 <div className="flex items-center gap-6">
                   <button 
-                    onClick={() => setIsLoginOpen(true)}
+                    onClick={() => { setLoginError(null); setIsLoginOpen(true); }}
                     className="text-xs font-black text-stone-900 uppercase tracking-widest hover:text-salmon transition-colors"
                   >
                     Log In
@@ -238,7 +247,6 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
               )}
             </div>
 
-            {/* Mobile Navigation Dropdown Trigger */}
             <div className="flex md:hidden items-center gap-2 relative" ref={mobileMenuRef}>
               {currentUser ? (
                 <div className="flex items-center gap-2">
@@ -256,7 +264,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
               ) : (
                 <div className="flex items-center gap-1.5">
                   <button 
-                    onClick={() => setIsLoginOpen(true)}
+                    onClick={() => { setLoginError(null); setIsLoginOpen(true); setIsMobileMenuOpen(false); }}
                     className="bg-amber-100 text-stone-900 px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest shadow-sm active:scale-95 transition-all"
                   >
                     Sign In
@@ -279,7 +287,6 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
                 </div>
               )}
 
-              {/* Mobile Menu Content */}
               {isMobileMenuOpen && (
                 <div className="absolute top-full right-0 mt-3 w-64 bg-white border border-stone-100 shadow-2xl rounded-2xl py-4 z-[100] animate-slide-up origin-top-right">
                   <div className="px-6 pb-3 mb-3 border-b border-stone-50">
@@ -301,8 +308,8 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
                     <p className="text-[9px] font-black text-stone-300 uppercase tracking-widest mb-1">Account & Resources</p>
                     <div className="space-y-1">
                       <Link to="/messages" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Messages</Link>
-                      <Link to="/community" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Community Hub</Link>
-                      <Link to="/blog-and-info" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Blog & Info</Link>
+                      {!isAdmin && <Link to="/community" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Community Hub</Link>}
+                      {!isAdmin && <Link to="/blog-and-info" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Blog & Info</Link>}
                       <Link to="/settings" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Settings</Link>
                       <Link to="/support" className="block py-2 text-[11px] font-black text-stone-700 hover:text-salmon uppercase tracking-widest">Help</Link>
                     </div>
@@ -326,7 +333,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
                     ) : (
                       <div className="space-y-2">
                         <button 
-                          onClick={() => { setIsLoginOpen(true); setIsMobileMenuOpen(false); }}
+                          onClick={() => { setLoginError(null); setIsLoginOpen(true); setIsMobileMenuOpen(false); }}
                           className="w-full text-center py-3 text-[11px] font-black text-stone-900 uppercase tracking-widest border border-stone-200 rounded-xl"
                         >
                           Sign In
@@ -346,134 +353,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
           </div>
         </div>
       </header>
-
-      {/* Auth Modals */}
-      {isLoginOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => setIsLoginOpen(false)}></div>
-          <div className="relative bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md p-10 animate-slide-up">
-            <div className="flex justify-between items-center mb-8">
-              <h2 className="text-2xl font-display font-bold text-stone-900 uppercase tracking-tight text-salmon">Welcome Back</h2>
-              <button onClick={() => setIsLoginOpen(false)} className="text-stone-300 hover:text-stone-900 text-4xl leading-none font-light">&times;</button>
-            </div>
-            
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Email Address</label>
-                <input 
-                  type="email" 
-                  required 
-                  className={inputClass} 
-                  value={loginForm.email} 
-                  onChange={e => setLoginForm({...loginForm, email: e.target.value})} 
-                  placeholder="sarah@example.com" 
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Password</label>
-                <input 
-                  type="password" 
-                  required 
-                  className={inputClass} 
-                  value={loginForm.password} 
-                  onChange={e => setLoginForm({...loginForm, password: e.target.value})} 
-                  placeholder="••••••••"
-                />
-              </div>
-              
-              <button type="submit" className="w-full bg-stone-900 text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:bg-stone-800 transition-colors mt-4">
-                Sign In
-              </button>
-              
-              <div className="pt-4 text-center">
-                 <button type="button" onClick={() => { setIsLoginOpen(false); setIsSignupOpen(true); }} className="text-[10px] font-black text-stone-400 uppercase tracking-widest hover:text-salmon">Don't have an account? Sign up</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {isSignupOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => { if(!isSubmitting) { setIsSignupOpen(false); setSignupSuccess(null); } }}></div>
-          <div className="relative bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md p-10 animate-slide-up overflow-hidden">
-            {signupSuccess ? (
-              <div className="text-center space-y-8 py-4 animate-fade-in">
-                <div className="w-20 h-20 bg-salmon/10 text-salmon rounded-full flex items-center justify-center text-4xl mx-auto mb-2">✉️</div>
-                <div className="space-y-2">
-                  <h2 className="text-3xl font-display font-bold text-stone-900 uppercase tracking-tight">Check your email</h2>
-                  <p className="text-stone-500 font-medium italic">We've sent a confirmation link to <br/><strong>{signupSuccess.email}</strong>.</p>
-                </div>
-                
-                <div className="bg-stone-50 p-6 rounded-2xl border border-dashed border-stone-200 text-left">
-                  <p className="text-[9px] font-black text-stone-400 uppercase tracking-widest mb-3">Developer Preview Simulation</p>
-                  <p className="text-xs text-stone-600 mb-4 font-medium italic">In a real app, you would click the link in your inbox. For this MVP, you can trigger the confirmation here:</p>
-                  <button 
-                    onClick={() => {
-                      setIsSignupOpen(false);
-                      setSignupSuccess(null);
-                      navigate(`/verify/${signupSuccess.id}`);
-                    }}
-                    className="w-full bg-white text-salmon border border-salmon px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-salmon hover:text-white transition-all shadow-sm"
-                  >
-                    Simulate Clicking Email Link
-                  </button>
-                </div>
-
-                <button 
-                  onClick={() => { setIsSignupOpen(false); setSignupSuccess(null); }}
-                  className="text-stone-300 hover:text-stone-900 text-[10px] font-black uppercase tracking-widest transition-colors"
-                >
-                  Close Window
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="flex justify-between items-center mb-8">
-                  <h2 className="text-2xl font-display font-bold text-stone-900 uppercase tracking-tight text-salmon">Join Brickie</h2>
-                  <button onClick={() => !isSubmitting && setIsSignupOpen(false)} className="text-stone-300 hover:text-stone-900 text-4xl leading-none font-light">&times;</button>
-                </div>
-                
-                <form onSubmit={handleSignupSubmit} className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Full Name</label>
-                    <input type="text" required className={inputClass} value={signupForm.name} onChange={e => setSignupForm({...signupForm, name: e.target.value})} placeholder="e.g. Jane Doe" />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">E-mail</label>
-                    <input type="email" required className={inputClass} value={signupForm.email} onChange={e => setSignupForm({...signupForm, email: e.target.value})} placeholder="you@example.com" />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Password</label>
-                    <input type="password" required className={inputClass} value={signupForm.password} onChange={e => setSignupForm({...signupForm, password: e.target.value})} />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Confirm Password</label>
-                    <input type="password" required className={inputClass} value={signupForm.confirmPassword} onChange={e => setSignupForm({...signupForm, confirmPassword: e.target.value})} />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Postcode</label>
-                    <input type="text" required className={inputClass} value={signupForm.postcode} onChange={e => setSignupForm({...signupForm, postcode: e.target.value})} placeholder="e.g. SW1A 1AA" />
-                  </div>
-                  
-                  <button 
-                    type="submit" 
-                    disabled={isSubmitting} 
-                    className={`w-full ${isSubmitting ? 'bg-salmon/50' : 'bg-salmon'} text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:bg-salmon-600 transition-colors mt-4 flex items-center justify-center gap-3`}
-                  >
-                    {isSubmitting && <div className="w-3 h-3 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>}
-                    {isSubmitting ? 'Saving...' : 'Create Account'}
-                  </button>
-                  <div className="pt-4 text-center">
-                    <button type="button" onClick={() => { setIsSignupOpen(false); setIsLoginOpen(true); }} className="text-[10px] font-black text-stone-400 uppercase tracking-widest hover:text-salmon">Already have an account? Log in</button>
-                  </div>
-                </form>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
+      
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-20">
         {children}
       </main>
@@ -485,6 +365,141 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
           </p>
         </div>
       </footer>
+
+      {/* Login Modal */}
+      {isLoginOpen && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => setIsLoginOpen(false)}></div>
+          <div className="relative bg-white rounded-[3rem] shadow-2xl w-full max-w-md p-10 md:p-14 animate-slide-up">
+            <div className="flex justify-between items-center mb-10">
+              <h2 className="text-3xl font-display font-black text-stone-900 uppercase tracking-tighter">Enter Brickie</h2>
+              <button onClick={() => setIsLoginOpen(false)} className="text-stone-300 hover:text-stone-900 text-4xl leading-none font-light">&times;</button>
+            </div>
+            {loginError && (
+              <div className="mb-6 p-4 bg-rose-50 border border-rose-100 text-rose-600 text-xs font-bold rounded-xl animate-fade-in">
+                {loginError}
+              </div>
+            )}
+            <form onSubmit={handleLoginSubmit} className="space-y-6">
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Email Address</label>
+                <input 
+                  type="email" 
+                  required 
+                  className={inputClass} 
+                  placeholder="name@example.com"
+                  value={loginForm.email}
+                  onChange={e => setLoginForm({...loginForm, email: e.target.value})}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Password</label>
+                <input 
+                  type="password" 
+                  required 
+                  className={inputClass} 
+                  placeholder="••••••••"
+                  value={loginForm.password}
+                  onChange={e => setLoginForm({...loginForm, password: e.target.value})}
+                />
+              </div>
+              <button 
+                type="submit" 
+                className="w-full bg-stone-900 text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:bg-stone-800 transition-all mt-4"
+              >
+                Log In &rarr;
+              </button>
+              <p className="text-center text-[10px] text-stone-400 font-bold uppercase tracking-widest pt-4">
+                New to the platform? <button type="button" onClick={() => { setIsLoginOpen(false); setIsSignupOpen(true); }} className="text-salmon hover:underline">Create Account</button>
+              </p>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Signup Modal */}
+      {isSignupOpen && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={() => !isSubmitting && setIsSignupOpen(false)}></div>
+          <div className="relative bg-white rounded-[3rem] shadow-2xl w-full max-w-lg p-10 md:p-14 animate-slide-up">
+            <div className="flex justify-between items-center mb-10">
+              <h2 className="text-3xl font-display font-black text-stone-900 uppercase tracking-tighter leading-none">Create Homeowner Account</h2>
+              <button onClick={() => !isSubmitting && setIsSignupOpen(false)} className="text-stone-300 hover:text-stone-900 text-4xl leading-none font-light">&times;</button>
+            </div>
+            <form onSubmit={handleSignupSubmit} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Full Name</label>
+                  <input 
+                    type="text" 
+                    required 
+                    className={inputClass} 
+                    value={signupForm.name}
+                    onChange={e => setSignupForm({...signupForm, name: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Postcode</label>
+                  <input 
+                    type="text" 
+                    required 
+                    className={inputClass} 
+                    placeholder="e.g. SW1 1AA"
+                    value={signupForm.postcode}
+                    onChange={e => setSignupForm({...signupForm, postcode: e.target.value})}
+                  />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Email Address</label>
+                <input 
+                  type="email" 
+                  required 
+                  className={inputClass} 
+                  value={signupForm.email}
+                  onChange={e => setSignupForm({...signupForm, email: e.target.value})}
+                />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Password</label>
+                  <input 
+                    type="password" 
+                    required 
+                    className={inputClass} 
+                    value={signupForm.password}
+                    onChange={e => setSignupForm({...signupForm, password: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Confirm Password</label>
+                  <input 
+                    type="password" 
+                    required 
+                    className={inputClass} 
+                    value={signupForm.confirmPassword}
+                    onChange={e => setSignupForm({...signupForm, confirmPassword: e.target.value})}
+                  />
+                </div>
+              </div>
+              <button 
+                type="submit" 
+                disabled={isSubmitting}
+                className="w-full bg-stone-900 text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:bg-stone-800 transition-all flex items-center justify-center gap-3 mt-4"
+              >
+                {isSubmitting && <div className="w-3 h-3 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>}
+                Create Account &rarr;
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <style>{`
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-up { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+      `}</style>
     </div>
   );
 };

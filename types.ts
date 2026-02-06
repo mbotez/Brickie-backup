@@ -42,6 +42,7 @@ export interface User {
   rating?: number;
   location?: string;
   bio?: string;
+  phoneNumber?: string;
   companiesHouseLink?: string;
   proofOfAddressUrl?: string;
   proofOfIdentityUrl?: string;
@@ -97,6 +98,12 @@ export interface Job {
     description: string;
     labor: number;
   };
+  // New Integration Fields
+  paintProc?: 'OWN' | 'PRO';
+  paintType?: string;
+  diagnosticData?: Record<string, any>;
+  guestName?: string;
+  guestEmail?: string;
 }
 
 export interface FinancialRecord {
@@ -115,6 +122,7 @@ export interface TicketResponse {
   senderId: string;
   text: string;
   timestamp: number;
+  photoUrls?: string[];
 }
 
 export interface SupportTicket {

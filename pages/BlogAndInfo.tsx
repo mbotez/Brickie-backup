@@ -6,7 +6,17 @@ const GUIDES = [
     title: 'Painting your home - tips and cost',
     excerpt: 'Transform your space with a fresh coat of paint. Learn about current market rates and professional finishing techniques.',
     readTime: '6 min read',
-    image: '🎨'
+    image: (
+      <svg width="64" height="64" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" className="transform -rotate-12">
+        <path d="M124.6 309.4L18.4 415.6C-6.1 440.1 -6.1 480 18.4 504.6C42.9 529.1 82.8 529.1 107.4 504.6L213.6 398.4C226.3 385.7 226.3 365.1 213.6 352.4L170.6 309.4C157.9 296.7 137.3 296.7 124.6 309.4Z" fill="#37474F"/>
+        <path d="M152.1 230.9L292.1 370.9L401.5 261.5L261.5 121.5L152.1 230.9Z" fill="#CFD8DC"/>
+        <circle cx="218.6" cy="301.6" r="10" fill="#90A4AE"/>
+        <circle cx="253.3" cy="336.3" r="10" fill="#90A4AE"/>
+        <circle cx="288" cy="371" r="10" fill="#90A4AE"/>
+        <path d="M261.5 121.5L401.5 261.5L499.7 163.3C516 147 516 120.6 499.7 104.3L418.7 23.3C402.4 7 376 7 359.7 23.3L261.5 121.5Z" fill="#FAF9F6"/>
+        <path d="M359.7 23.3L405.4 69L423.8 50.6C430.2 44.2 440.6 44.2 447 50.6L465.4 69L483.8 50.6C490.2 44.2 500.6 44.2 507 50.6L512 55.6V151C512 157.6 506.6 163 500 163H404.6L359.7 23.3Z" fill="#E9967A"/>
+      </svg>
+    )
   },
   {
     title: 'Flooring cost guide',
