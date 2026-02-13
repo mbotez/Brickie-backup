@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { User, UserRole, Job, JobStatus, Quote, FinancialRecord, Message, Review, SupportTicket } from '../types';
@@ -97,17 +98,8 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
     if (!job) return;
     if (isTradesperson) {
       setSelectedThreadId(job.homeownerId);
-    } else if (isHomeowner) {
-      if (job.assignedTradespersonId) {
-        setSelectedThreadId(job.assignedTradespersonId);
-      } else if (jobThreads.length > 0 && !selectedThreadId) {
-        const firstThread = jobThreads[0];
-        if (firstThread) {
-          setSelectedThreadId(firstThread.user.id);
-        }
-      }
     }
-  }, [isTradesperson, isHomeowner, job?.homeownerId, job?.assignedTradespersonId, jobThreads, selectedThreadId]);
+  }, [isTradesperson, job?.homeownerId]);
 
   useEffect(() => {
     if (myQuote) {
@@ -421,8 +413,7 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
 
                         {isHomeowner && job.status === JobStatus.QUOTED && !assignedPro && (
                           <div className="mt-8 flex gap-4">
-                             <button onClick={() => handleAcceptQuote(q)} disabled={isProcessing} className="flex-1 bg-stone-900 text-white py-4 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-xl">Accept Quote</button>
-                             <button onClick={() => setSelectedThreadId(pro?.id || null)} className="px-6 py-4 bg-white border border-stone-100 rounded-xl text-stone-900 font-black text-[10px] uppercase shadow-sm">Message</button>
+                             <button onClick={() => handleAcceptQuote(q)} disabled={isProcessing} className="w-full bg-stone-900 text-white py-4 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-xl">Accept Quote</button>
                           </div>
                         )}
                         
@@ -494,14 +485,27 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
 
         <div className="lg:col-span-5 bg-white rounded-[3.5rem] border border-stone-200 shadow-brickie flex flex-col h-[700px] overflow-hidden sticky top-32">
            <div className="px-10 py-8 bg-stone-50/50 border-b border-stone-100 flex justify-between items-center shrink-0">
-              <div>
-                <h3 className="text-base font-black text-stone-900 uppercase tracking-widest">Project Chat</h3>
-                {selectedThreadId && <p className="text-[8px] font-black text-salmon uppercase tracking-[0.2em]">Talking to {users.find(u => u.id === selectedThreadId)?.name}</p>}
+              <div className="flex items-center gap-4">
+                {isHomeowner && selectedThreadId && (
+                  <button 
+                    onClick={() => setSelectedThreadId(null)}
+                    className="p-2 hover:bg-stone-100 rounded-full transition-colors text-stone-400 hover:text-stone-900"
+                  >
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M15 19l-7-7 7-7" />
+                    </svg>
+                  </button>
+                )}
+                <div>
+                  <h3 className="text-base font-black text-stone-900 uppercase tracking-widest">Project Chat</h3>
+                  {selectedThreadId && <p className="text-[8px] font-black text-salmon uppercase tracking-[0.2em]">Talking to {users.find(u => u.id === selectedThreadId)?.name}</p>}
+                </div>
               </div>
            </div>
            
            <div className="flex-1 flex overflow-hidden">
-              {isHomeowner && jobThreads.length > 0 && (
+              {/* Sidebar is only for Tradesperson View now */}
+              {isTradesperson && jobThreads.length > 0 && (
                 <div className="w-20 md:w-40 border-r border-stone-100 overflow-y-auto no-scrollbar bg-stone-50/10 shrink-0">
                    {jobThreads.map(thread => (
                       <button 
@@ -511,11 +515,6 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
                       >
                          <img src={thread.user.avatarUrl} className="w-10 h-10 rounded-xl object-cover mb-2" alt="" />
                          <span className="text-[8px] font-black text-stone-900 uppercase truncate w-full">{thread.user.name.split(' ')[0]}</span>
-                         {thread.lastMessage && (
-                            <span className="text-[6px] font-black text-stone-300 uppercase mt-1">
-                               {new Date(thread.lastMessage.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </span>
-                         )}
                       </button>
                    ))}
                 </div>
@@ -523,39 +522,70 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
 
               <div className="flex-1 flex flex-col overflow-hidden">
                  <div className="flex-1 overflow-y-auto p-6 md:p-10 space-y-6 no-scrollbar bg-stone-50/5">
-                    {activeMessages.length === 0 ? (
-                       <div className="h-full flex flex-col items-center justify-center text-stone-300 font-black uppercase tracking-widest text-[10px] text-center p-10">
-                          {selectedThreadId ? `Start the conversation with ${users.find(u => u.id === selectedThreadId)?.name}!` : 'Select a professional to start chatting'}
+                    {!selectedThreadId ? (
+                       <div className="h-full flex flex-col items-center justify-start p-6 md:p-10 text-center animate-fade-in overflow-y-auto no-scrollbar">
+                          <div className="w-16 h-16 bg-stone-50 rounded-full flex items-center justify-center text-3xl mb-6 mx-auto">💬</div>
+                          <h4 className="text-sm font-black text-stone-900 uppercase tracking-widest mb-2">Project Contacts</h4>
+                          <p className="text-[10px] text-stone-400 font-bold uppercase tracking-widest mb-8">Select a tradesperson below to open the chat</p>
+                          
+                          <div className="w-full space-y-4">
+                             {jobThreads.map(thread => (
+                                <button 
+                                   key={thread.user.id}
+                                   onClick={() => setSelectedThreadId(thread.user.id)}
+                                   className="w-full p-6 bg-white border border-stone-100 rounded-3xl flex items-center gap-4 hover:shadow-lg hover:border-salmon transition-all group"
+                                >
+                                   <img src={thread.user.avatarUrl} className="w-12 h-12 rounded-2xl object-cover" alt="" />
+                                   <div className="text-left">
+                                      <p className="text-sm font-bold text-stone-900 group-hover:text-salmon transition-colors">{thread.user.name}</p>
+                                      <p className="text-[9px] font-black text-stone-300 uppercase tracking-widest">{thread.user.tradeType}</p>
+                                   </div>
+                                   <span className="ml-auto text-salmon text-lg opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                                </button>
+                             ))}
+                          </div>
                        </div>
                     ) : (
-                       activeMessages.map(msg => (
-                          <div key={msg.id} className={`flex flex-col ${msg.senderId === currentUser?.id ? 'items-end' : 'items-start'}`}>
-                             <div className={`max-w-[85%] p-5 rounded-[1.8rem] text-sm font-medium ${msg.senderId === currentUser?.id ? 'bg-stone-900 text-white rounded-tr-none shadow-md' : 'bg-white text-stone-800 border shadow-sm rounded-tl-none'}`}>
-                                {msg.text}
+                       <>
+                          {activeMessages.length === 0 ? (
+                             <div className="h-full flex flex-col items-center justify-center text-stone-300 font-black uppercase tracking-widest text-[10px] text-center p-10">
+                                Start the conversation with {users.find(u => u.id === selectedThreadId)?.name}!
                              </div>
-                          </div>
-                       ))
+                          ) : (
+                             activeMessages.map(msg => (
+                                <div key={msg.id} className={`flex flex-col ${msg.senderId === currentUser?.id ? 'items-end' : 'items-start'}`}>
+                                   <div className={`max-w-[75%] p-5 rounded-[1.8rem] text-sm font-medium ${msg.senderId === currentUser?.id ? 'bg-salmon text-white rounded-tr-none shadow-md' : 'bg-white text-stone-800 border shadow-sm rounded-tl-none'}`}>
+                                      {msg.text}
+                                   </div>
+                                   <span className="text-[8px] font-black text-stone-300 uppercase tracking-widest mt-1.5 px-2">
+                                     {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                   </span>
+                                </div>
+                             ))
+                          )}
+                       </>
                     )}
                     <div ref={chatEndRef} />
                  </div>
 
-                 <form onSubmit={(e) => { e.preventDefault(); handleSendMessage(messageText, selectedThreadId!); setMessageText(''); }} className={`p-6 md:p-8 bg-white border-t border-stone-100 flex ${isTradesperson ? 'flex-col' : 'gap-4'}`}>
-                    <input 
-                       type="text" 
-                       placeholder="Type message..." 
-                       disabled={!selectedThreadId}
-                       className={`flex-1 bg-stone-50 border border-stone-200 rounded-2xl px-6 py-4 text-sm font-medium outline-none focus:border-salmon transition-all shadow-sm ${!selectedThreadId ? 'opacity-50' : ''}`} 
-                       value={messageText} 
-                       onChange={e => setMessageText(e.target.value)} 
-                    />
-                    <button 
-                       type="submit" 
-                       disabled={!messageText.trim() || !selectedThreadId} 
-                       className={`bg-stone-900 text-white px-8 py-4 rounded-2xl font-black uppercase text-[10px] shadow-xl ${isTradesperson ? 'w-full mt-4' : 'h-max'}`}
-                    >
-                       Send
-                    </button>
-                 </form>
+                 {selectedThreadId && (
+                    <form onSubmit={(e) => { e.preventDefault(); handleSendMessage(messageText, selectedThreadId!); setMessageText(''); }} className={`p-6 md:p-8 bg-white border-t border-stone-100 flex ${isTradesperson ? 'flex-col' : 'gap-4'}`}>
+                       <input 
+                          type="text" 
+                          placeholder="Type message..." 
+                          className={`flex-1 bg-stone-50 border border-stone-200 rounded-2xl px-6 py-4 text-sm font-medium outline-none focus:border-salmon transition-all shadow-sm`} 
+                          value={messageText} 
+                          onChange={e => setMessageText(e.target.value)} 
+                       />
+                       <button 
+                          type="submit" 
+                          disabled={!messageText.trim()} 
+                          className={`bg-stone-900 text-white px-8 py-4 rounded-2xl font-black uppercase text-[10px] shadow-xl ${isTradesperson ? 'w-full mt-4' : 'h-max'}`}
+                       >
+                          Send
+                       </button>
+                    </form>
+                 )}
               </div>
            </div>
         </div>

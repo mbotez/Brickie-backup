@@ -483,7 +483,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
                         <button 
                           key={u}
                           onClick={() => setUrgency(u)}
-                          className={`p-4 rounded-xl border text-center transition-all ${urgency === u ? 'bg-stone-900 text-white border-stone-900 shadow-md' : 'bg-stone-50 text-stone-800 border-stone-100 hover:border-stone-200'}`}
+                          className={`p-4 rounded-xl border text-center transition-all ${urgency === u ? 'bg-stone-900 text-white border-stone-900 shadow-md' : 'bg-stone-50 text-stone-800 border-stone-100 hover:border-salmon-200'}`}
                         >
                           <span className="text-[10px] font-black uppercase tracking-widest">
                             {u === 'SOON' ? 'Soon (next couple of weeks)' : u}
@@ -602,7 +602,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
                     <label className={labelClass}>Additional Project Details</label>
                     <textarea 
                       className={`${inputClass} h-40 resize-none`} 
-                      placeholder="Sharing details such as the measurements of the room or that current state of the walls help professionals give more accurate quotes" 
+                      placeholder="Sharing details such as the measurements of the room or the current state of the walls will help professionals give more accurate quotes" 
                       value={additionalDetails} 
                       onChange={e => setAdditionalDetails(e.target.value)}
                     />

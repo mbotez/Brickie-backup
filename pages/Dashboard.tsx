@@ -113,8 +113,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
       }, UserRole.TRADESPERSON);
 
       if (result) {
-        setShowSignup(false);
-        setSignupStep(1);
+        setSignupStep(4);
       }
     } catch (error: any) {
        alert(`Signup Failed: ${error.message || "An unknown error occurred."}`);
@@ -229,9 +228,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
             <div className="p-10 md:p-16 max-h-[90vh] overflow-y-auto no-scrollbar">
               <div className="flex justify-between items-center mb-10">
                  <div>
-                   <span className="text-[10px] font-black text-salmon uppercase tracking-[0.2em] mb-2 block">Step {signupStep} of 3</span>
+                   <span className="text-[10px] font-black text-salmon uppercase tracking-[0.2em] mb-2 block">
+                     {signupStep < 4 ? `Step ${signupStep} of 3` : 'Final Steps'}
+                   </span>
                    <h3 className="text-2xl font-display font-bold text-stone-900 tracking-tight uppercase">
-                      {signupStep === 1 ? 'Contact Details' : signupStep === 2 ? 'Professional Expertise' : 'Business Verification'}
+                      {signupStep === 1 ? 'Contact Details' : signupStep === 2 ? 'Professional Expertise' : signupStep === 3 ? 'Business Verification' : 'Verification Documents'}
                    </h3>
                  </div>
                  <button onClick={() => !isSubmitting && setShowSignup(false)} className="text-stone-300 hover:text-stone-900 text-4xl font-light">&times;</button>
@@ -247,9 +248,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
                     <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Last Name</label>
                     <input type="text" className={inputClass} value={signupData.lastName} onChange={e => setSignupData({...signupData, lastName: e.target.value})} />
                   </div>
-                  <div className="space-y-1 md:col-span-2">
+                  <div className="space-y-1">
                     <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Email</label>
                     <input type="email" className={inputClass} value={signupData.email} onChange={e => setSignupData({...signupData, email: e.target.value})} />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Phone Number</label>
+                    <input type="tel" className={inputClass} value={signupData.phone} onChange={e => setSignupData({...signupData, phone: e.target.value})} placeholder="e.g. 07123456789" />
                   </div>
                   <div className="space-y-1">
                     <label className="text-[10px] font-black text-stone-400 uppercase tracking-widest ml-1">Password</label>
@@ -296,20 +301,54 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
                 </div>
               )}
 
-              <div className="mt-12 flex justify-between items-center">
-                 {signupStep > 1 && (
-                   <button onClick={() => setSignupStep(s => s - 1)} className="text-stone-400 hover:text-stone-900 font-black uppercase tracking-widest text-[10px]">Back</button>
-                 )}
-                 <div className="flex-1"></div>
-                 <button 
-                   disabled={isSubmitting || (signupStep === 1 && !isStep1Valid) || (signupStep === 2 && !isStep2Valid) || (signupStep === 3 && !isStep3Valid)}
-                   onClick={() => signupStep < 3 ? setSignupStep(s => s + 1) : handleFinalSignup()}
-                   className="bg-stone-900 text-white px-12 py-5 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-xl hover:bg-stone-800 transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-3"
-                 >
-                   {isSubmitting && <div className="w-3 h-3 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>}
-                   {signupStep === 3 ? 'Complete Application' : 'Continue'}
-                 </button>
-              </div>
+              {signupStep === 4 && (
+                <div className="space-y-8 animate-fade-in text-center">
+                  <div className="w-20 h-20 bg-green-50 text-green-500 rounded-full flex items-center justify-center mx-auto text-4xl shadow-sm mb-6">✓</div>
+                  <div className="space-y-6 text-left bg-stone-50 p-8 rounded-3xl border border-stone-100 shadow-sm">
+                    <p className="text-sm font-bold text-stone-900 leading-relaxed">
+                      Please send the following documents to <span className="text-salmon font-black">brickie.platform.uk@gmail.com</span>:
+                    </p>
+                    <ul className="space-y-4">
+                      {[
+                        "Photo ID (passport, UK driver’s licence etc. — to verify your identity)",
+                        "Proof of trading address (a recent utility bill, business registration, or similar)",
+                        "Proof of public liability insurance"
+                      ].map((item, i) => (
+                        <li key={i} className="flex gap-4 items-start">
+                          <span className="flex-shrink-0 w-6 h-6 rounded-full bg-stone-900 text-white text-[10px] font-black flex items-center justify-center">{i + 1}</span>
+                          <span className="text-xs font-medium text-stone-600 leading-relaxed">{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-xs text-stone-500 italic mt-6 border-t border-stone-200 pt-6">
+                      If applicable, please also send over any certificates for professional or regulated qualifications (e.g., Gas Safe, City & Guilds)
+                    </p>
+                  </div>
+                  <button 
+                    onClick={() => { setShowSignup(false); setSignupStep(1); }}
+                    className="w-full bg-stone-900 text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:scale-[1.02] transition-transform"
+                  >
+                    Go to Home
+                  </button>
+                </div>
+              )}
+
+              {signupStep < 4 && (
+                <div className="mt-12 flex justify-between items-center">
+                   {signupStep > 1 && (
+                     <button onClick={() => setSignupStep(s => s - 1)} className="text-stone-400 hover:text-stone-900 font-black uppercase tracking-widest text-[10px]">Back</button>
+                   )}
+                   <div className="flex-1"></div>
+                   <button 
+                     disabled={isSubmitting || (signupStep === 1 && !isStep1Valid) || (signupStep === 2 && !isStep2Valid) || (signupStep === 3 && !isStep3Valid)}
+                     onClick={() => signupStep < 3 ? setSignupStep(s => s + 1) : handleFinalSignup()}
+                     className="bg-stone-900 text-white px-12 py-5 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-xl hover:bg-stone-800 transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-3"
+                   >
+                     {isSubmitting && <div className="w-3 h-3 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>}
+                     {signupStep === 3 ? 'Complete Application' : 'Continue'}
+                   </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

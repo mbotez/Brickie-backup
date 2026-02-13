@@ -361,7 +361,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentUser, users, onSwitchUser
       <footer className="bg-white border-t border-stone-100 mt-auto py-12">
         <div className="max-w-7xl auto px-4 text-center">
           <p className="text-[10px] text-stone-400 font-bold uppercase tracking-[0.3em]">
-            &copy; 2025 Brickie. Curated excellence for your home.
+            &copy; 2025 Brickie. Your home, in good hands.
           </p>
         </div>
       </footer>
