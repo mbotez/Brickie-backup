@@ -13,6 +13,12 @@ interface JobDetailProps {
   addSupportTicket: (ticket: SupportTicket) => Promise<void>;
 }
 
+interface JobThread {
+  user: User;
+  lastMessage?: Message;
+  timestamp: number;
+}
+
 export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, updateJob, onDeleteJob, addReview, addFinancialRecord, addSupportTicket }) => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -54,21 +60,23 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
     
     job.quotes.forEach(q => participants.add(q.tradespersonId));
     
-    return Array.from(participants).map(pid => {
+    const threads: JobThread[] = [];
+    participants.forEach(pid => {
       const u = users.find(user => user.id === pid);
-      if (!u) return null;
+      if (!u) return;
       const threadMsgs = job.messages.filter(m => 
         (m.senderId === pid && m.recipientId === currentUser.id) ||
         (m.senderId === currentUser.id && m.recipientId === pid)
       ).sort((a, b) => b.timestamp - a.timestamp);
       
-      return {
+      threads.push({
         user: u,
         lastMessage: threadMsgs[0],
         timestamp: threadMsgs[0]?.timestamp || job.postedDate
-      };
-    }).filter((t): t is { user: User; lastMessage: Message | undefined; timestamp: number } => t !== null)
-      .sort((a, b) => b.timestamp - a.timestamp);
+      });
+    });
+    
+    return threads.sort((a, b) => b.timestamp - a.timestamp);
   }, [job, isHomeowner, users, currentUser?.id]);
 
   const visibleQuotes = useMemo(() => {
@@ -93,10 +101,13 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
       if (job.assignedTradespersonId) {
         setSelectedThreadId(job.assignedTradespersonId);
       } else if (jobThreads.length > 0 && !selectedThreadId) {
-        setSelectedThreadId(jobThreads[0].user.id);
+        const firstThread = jobThreads[0];
+        if (firstThread) {
+          setSelectedThreadId(firstThread.user.id);
+        }
       }
     }
-  }, [isTradesperson, isHomeowner, job?.homeownerId, job?.assignedTradespersonId, jobThreads.length]);
+  }, [isTradesperson, isHomeowner, job?.homeownerId, job?.assignedTradespersonId, jobThreads, selectedThreadId]);
 
   useEffect(() => {
     if (myQuote) {
@@ -180,7 +191,6 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
     } finally { setIsProcessing(false); }
   };
 
-  // Fixed: handleDeclineVariation now correctly uses job.quotes instead of the undefined variable updatedQuotes.
   const handleDeclineVariation = async () => {
     if (!job.pendingVariation || !job.assignedTradespersonId || !currentUser || isProcessing) return;
     setIsProcessing(true);
@@ -206,7 +216,6 @@ export const JobDetail: React.FC<JobDetailProps> = ({ currentUser, users, jobs, 
     }
     await updateJob({ ...job, status: JobStatus.COMPLETED });
     
-    // Smooth scroll to reviews after status update
     setTimeout(() => {
       reviewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 200);
