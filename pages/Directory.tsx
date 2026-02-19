@@ -1,31 +1,55 @@
-
-import React, { useState } from 'react';
-import { User, UserRole } from '../types';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState, useMemo } from 'react';
+import { User, UserRole, Job } from '../types';
+import { Link } from 'react-router-dom';
 
 interface DirectoryProps {
   users: User[];
+  jobs: Job[];
   currentUser?: User | null;
 }
 
-export const Directory: React.FC<DirectoryProps> = ({ users, currentUser }) => {
+type SortOption = 'default' | 'rating' | 'experience';
+
+export const Directory: React.FC<DirectoryProps> = ({ users, jobs, currentUser }) => {
   const [filter, setFilter] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('default');
 
   const isAdmin = currentUser?.role === UserRole.ADMIN;
   const tradespeople = users.filter(u => u.role === UserRole.TRADESPERSON);
   
   const categories = ['All', 'Painting', 'Plastering', 'Kitchen', 'Flooring', 'Tiling', 'Carpentry', 'Builder'];
 
-  const filteredPros = tradespeople.filter(u => {
-    const matchesCategory = filter === 'All' || 
-                            u.tradeType?.toLowerCase() === filter.toLowerCase() || 
-                            u.skills?.some(s => s.toLowerCase() === filter.toLowerCase());
-    const matchesSearch = u.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          u.location?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          u.skills?.some(s => s.toLowerCase().includes(searchTerm.toLowerCase()));
-    return matchesCategory && matchesSearch;
-  });
+  const proJobCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    tradespeople.forEach(pro => {
+      counts[pro.id] = jobs.filter(j => 
+        j.assignedTradespersonId === pro.id && 
+        (j.status === 'COMPLETED' || j.status === 'PAID')
+      ).length;
+    });
+    return counts;
+  }, [tradespeople, jobs]);
+
+  const sortedAndFilteredPros = useMemo(() => {
+    let list = tradespeople.filter(u => {
+      const matchesCategory = filter === 'All' || 
+                              u.tradeType?.toLowerCase() === filter.toLowerCase() || 
+                              u.skills?.some(s => s.toLowerCase() === filter.toLowerCase());
+      const matchesSearch = u.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                            u.location?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                            u.skills?.some(s => s.toLowerCase().includes(searchTerm.toLowerCase()));
+      return matchesCategory && matchesSearch;
+    });
+
+    if (sortBy === 'rating') {
+      list = [...list].sort((a, b) => (b.rating || 0) - (a.rating || 0));
+    } else if (sortBy === 'experience') {
+      list = [...list].sort((a, b) => (proJobCounts[b.id] || 0) - (proJobCounts[a.id] || 0));
+    }
+
+    return list;
+  }, [tradespeople, filter, searchTerm, sortBy, proJobCounts]);
 
   return (
     <div className="space-y-12 animate-fade-in pb-20">
@@ -38,25 +62,53 @@ export const Directory: React.FC<DirectoryProps> = ({ users, currentUser }) => {
         </p>
       </div>
 
-      <div className="bg-white p-8 rounded-[3rem] border border-stone-200 shadow-sm">
-        <div className="w-full overflow-x-auto no-scrollbar">
-          <div className="flex gap-3 justify-center md:justify-start">
-            {categories.map(cat => (
-              <button 
-                key={cat} 
-                onClick={() => setFilter(cat)}
-                className={`whitespace-nowrap px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${filter === cat ? 'bg-salmon text-white shadow-lg' : 'bg-stone-50 text-stone-400 hover:text-stone-900 hover:bg-stone-100'}`}
-              >
-                {cat}
-              </button>
-            ))}
+      <div className="space-y-6">
+        <div className="bg-white p-8 rounded-[3rem] border border-stone-200 shadow-sm">
+          <div className="w-full overflow-x-auto no-scrollbar">
+            <div className="flex gap-3 justify-center md:justify-start">
+              {categories.map(cat => (
+                <button 
+                  key={cat} 
+                  onClick={() => setFilter(cat)}
+                  className={`whitespace-nowrap px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${filter === cat ? 'bg-salmon text-white shadow-lg' : 'bg-stone-50 text-stone-400 hover:text-stone-900 hover:bg-stone-100'}`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
+
+        {!isAdmin && (
+          <div className="flex flex-wrap gap-4 items-center justify-center md:justify-start px-4">
+             <span className="text-[10px] font-black text-stone-300 uppercase tracking-widest">Sort by:</span>
+             <div className="flex gap-2">
+                <button 
+                  onClick={() => setSortBy('default')}
+                  className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest border transition-all ${sortBy === 'default' ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-400 border-stone-100 hover:border-stone-200'}`}
+                >
+                  Recently Joined
+                </button>
+                <button 
+                  onClick={() => setSortBy('rating')}
+                  className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest border transition-all ${sortBy === 'rating' ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-400 border-stone-100 hover:border-stone-200'}`}
+                >
+                  Highest Rated ★
+                </button>
+                <button 
+                  onClick={() => setSortBy('experience')}
+                  className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest border transition-all ${sortBy === 'experience' ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-400 border-stone-100 hover:border-stone-200'}`}
+                >
+                  Jobs completed
+                </button>
+             </div>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
-        {filteredPros.length > 0 ? (
-          filteredPros.map(pro => (
+        {sortedAndFilteredPros.length > 0 ? (
+          sortedAndFilteredPros.map(pro => (
             <Link to={`/profile/${pro.id}`} key={pro.id} className="group bg-white rounded-[3.5rem] p-10 border border-stone-100 shadow-sm hover:shadow-brickie hover:-translate-y-2 transition-all flex flex-col items-center text-center relative overflow-hidden">
               {isAdmin && (
                 <div className={`absolute top-0 right-0 left-0 py-2 text-[8px] font-black uppercase tracking-[0.2em] ${pro.isVerified ? 'bg-green-500 text-white' : 'bg-stone-100 text-stone-400'}`}>
@@ -77,7 +129,7 @@ export const Directory: React.FC<DirectoryProps> = ({ users, currentUser }) => {
               
               <div className="flex gap-4 mb-6">
                 <div className="bg-stone-50 px-4 py-2 rounded-xl text-[10px] font-black text-stone-900">★ {pro.rating ?? 'New'}</div>
-                <div className="bg-stone-50 px-4 py-2 rounded-xl text-[10px] font-black text-stone-400">{pro.location || 'London'}</div>
+                <div className="bg-stone-50 px-4 py-2 rounded-xl text-[10px] font-black text-stone-400">{proJobCounts[pro.id]} Jobs Done</div>
               </div>
               
               <p className="text-stone-500 text-sm line-clamp-2 italic font-medium mb-8">"{pro.bio || 'Experienced professional dedicated to quality results.'}"</p>

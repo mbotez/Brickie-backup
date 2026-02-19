@@ -15,7 +15,7 @@ export const TradespersonProfile: React.FC<TradespersonProfileProps> = ({ curren
   const user = users.find(u => u.id === id);
 
   const [isEditing, setIsEditing] = useState(false);
-  const [activeTab, setActiveTab] = useState<'info' | 'calendar' | 'reviews'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'reviews'>('info');
   const [formData, setFormData] = useState<Partial<User>>({});
 
   useEffect(() => {
@@ -40,13 +40,6 @@ export const TradespersonProfile: React.FC<TradespersonProfileProps> = ({ curren
   
   const reviewedJobs = useMemo(() => {
     return jobs.filter(j => j.assignedTradespersonId === user.id && j.review).sort((a,b) => b.postedDate - a.postedDate);
-  }, [jobs, user.id]);
-
-  const scheduledJobs = useMemo(() => {
-    return jobs.filter(j => 
-      (j.assignedTradespersonId === user.id || j.homeownerId === user.id) && 
-      j.scheduledDate
-    ).sort((a, b) => (a.scheduledDate || 0) - (b.scheduledDate || 0));
   }, [jobs, user.id]);
 
   const handleSave = () => {
@@ -76,12 +69,6 @@ export const TradespersonProfile: React.FC<TradespersonProfileProps> = ({ curren
           >
             Reviews ★
           </button>
-          <button 
-            onClick={() => setActiveTab('calendar')}
-            className={`px-4 sm:px-6 py-3 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${activeTab === 'calendar' ? 'bg-stone-900 text-white' : 'text-stone-400 hover:text-stone-900 bg-stone-50'}`}
-          >
-            Calendar 📅
-          </button>
           {isOwnProfile && !isEditing && activeTab === 'info' && (
             <button 
               onClick={() => setIsEditing(true)}
@@ -94,57 +81,78 @@ export const TradespersonProfile: React.FC<TradespersonProfileProps> = ({ curren
       </div>
 
       {activeTab === 'info' && (
-        <div className="bg-white p-10 md:p-12 rounded-[3.5rem] border border-stone-200 shadow-brickie">
-          {isEditing ? (
-            <div className="space-y-8 animate-fade-in">
-                <div className="flex flex-col md:flex-row gap-8 items-start">
-                  <div className="shrink-0">
-                    <img src={user.avatarUrl} className="w-32 h-32 rounded-[2.5rem] object-cover border-4 border-white shadow-lg grayscale-[20%]" />
-                  </div>
-                  <div className="flex-1 space-y-6 w-full">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-black text-stone-300 uppercase tracking-widest ml-1">Full Name</label>
-                        <input type="text" className={inputClass} value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+        <div className="space-y-12 animate-fade-in">
+          <div className="bg-white p-10 md:p-12 rounded-[3.5rem] border border-stone-200 shadow-brickie">
+            {isEditing ? (
+              <div className="space-y-8 animate-fade-in">
+                  <div className="flex flex-col md:flex-row gap-8 items-start">
+                    <div className="shrink-0">
+                      <img src={user.avatarUrl} className="w-32 h-32 rounded-[2.5rem] object-cover border-4 border-white shadow-lg grayscale-[20%]" />
+                    </div>
+                    <div className="flex-1 space-y-6 w-full">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-black text-stone-300 uppercase tracking-widest ml-1">Full Name</label>
+                          <input type="text" className={inputClass} value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-black text-stone-300 uppercase tracking-widest ml-1">Main Trade</label>
+                          <input type="text" className={inputClass} value={formData.tradeType} onChange={e => setFormData({...formData, tradeType: e.target.value})} />
+                        </div>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] font-black text-stone-300 uppercase tracking-widest ml-1">Main Trade</label>
-                        <input type="text" className={inputClass} value={formData.tradeType} onChange={e => setFormData({...formData, tradeType: e.target.value})} />
+                        <label className="text-[10px] font-black text-stone-300 uppercase tracking-widest ml-1">Bio</label>
+                        <textarea className={`${inputClass} h-32 resize-none`} value={formData.bio} onChange={e => setFormData({...formData, bio: e.target.value})} />
                       </div>
                     </div>
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-black text-stone-300 uppercase tracking-widest ml-1">Bio</label>
-                      <textarea className={`${inputClass} h-32 resize-none`} value={formData.bio} onChange={e => setFormData({...formData, bio: e.target.value})} />
+                  </div>
+                  <div className="flex gap-4 pt-10">
+                    <button onClick={handleSave} className="flex-1 bg-salmon text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:bg-salmon-600 transition-colors">Save Changes</button>
+                    <button onClick={() => setIsEditing(false)} className="px-10 bg-white text-stone-400 border border-stone-100 py-5 rounded-2xl font-black uppercase tracking-widest text-xs hover:text-stone-900 transition-colors">Cancel</button>
+                  </div>
+              </div>
+            ) : (
+              <div className="flex flex-col md:flex-row gap-12 items-center md:items-start text-center md:text-left animate-fade-in">
+                <img src={user.avatarUrl} alt={user.name} className="w-48 h-48 rounded-[3rem] object-cover shadow-xl border-4 border-white" />
+                <div className="space-y-6 flex-1">
+                  <div>
+                    <h1 className="text-4xl font-display font-black text-stone-900 uppercase tracking-tighter">{user.name}</h1>
+                    <p className="text-salmon font-black text-xs uppercase tracking-[0.2em]">{user.tradeType || 'Professional Tradesperson'}</p>
+                  </div>
+                  <p className="text-stone-500 text-lg leading-relaxed italic">"{user.bio || 'Professional and reliable tradesperson dedicated to quality results.'}"</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
+                    <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
+                      <span className="block text-[8px] font-black text-stone-400 uppercase tracking-widest mb-1">Overall Rating</span>
+                      <span className="text-xl font-display font-black text-stone-900">★ {user.rating ?? 'New'}</span>
                     </div>
-                  </div>
-                </div>
-                <div className="flex gap-4 pt-10">
-                  <button onClick={handleSave} className="flex-1 bg-salmon text-white py-5 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl hover:bg-salmon-600 transition-colors">Save Changes</button>
-                  <button onClick={() => setIsEditing(false)} className="px-10 bg-white text-stone-400 border border-stone-100 py-5 rounded-2xl font-black uppercase tracking-widest text-xs hover:text-stone-900 transition-colors">Cancel</button>
-                </div>
-            </div>
-          ) : (
-            <div className="flex flex-col md:flex-row gap-12 items-center md:items-start text-center md:text-left animate-fade-in">
-              <img src={user.avatarUrl} alt={user.name} className="w-48 h-48 rounded-[3rem] object-cover shadow-xl border-4 border-white" />
-              <div className="space-y-6 flex-1">
-                <div>
-                  <h1 className="text-4xl font-display font-black text-stone-900 uppercase tracking-tighter">{user.name}</h1>
-                  <p className="text-salmon font-black text-xs uppercase tracking-[0.2em]">{user.tradeType || 'Professional Tradesperson'}</p>
-                </div>
-                <p className="text-stone-500 text-lg leading-relaxed italic">"{user.bio || 'Professional and reliable tradesperson dedicated to quality results.'}"</p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
-                  <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
-                    <span className="block text-[8px] font-black text-stone-400 uppercase tracking-widest mb-1">Overall Rating</span>
-                    <span className="text-xl font-display font-black text-stone-900">★ {user.rating ?? 'New'}</span>
-                  </div>
-                  <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
-                    <span className="block text-[8px] font-black text-stone-400 uppercase tracking-widest mb-1">Jobs Done</span>
-                    <span className="text-xl font-display font-black text-stone-900">{completedJobs.length}</span>
+                    <div className="bg-stone-50 p-4 rounded-2xl border border-stone-100">
+                      <span className="block text-[8px] font-black text-stone-400 uppercase tracking-widest mb-1">Jobs Done</span>
+                      <span className="text-xl font-display font-black text-stone-900">{completedJobs.length}</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
+
+          {/* New Skills Section */}
+          <div className="bg-white p-10 md:p-12 rounded-[3.5rem] border border-stone-200 shadow-brickie">
+             <h3 className="text-2xl font-display font-black text-stone-900 uppercase tracking-tighter mb-8">Professional Skills & Experience</h3>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+               {user.skills && user.skills.length > 0 ? (
+                 user.skills.map((skill, idx) => (
+                   <div key={idx} className="bg-stone-50 p-6 rounded-2xl border border-stone-100 flex items-center gap-4">
+                      <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-xl shadow-sm">🛠️</div>
+                      <div>
+                        <p className="text-xs font-black text-stone-900 uppercase tracking-widest">{skill}</p>
+                      </div>
+                   </div>
+                 ))
+               ) : (
+                 <p className="text-stone-300 italic">No specific skills listed yet.</p>
+               )}
+             </div>
+          </div>
         </div>
       )}
 
@@ -190,45 +198,6 @@ export const TradespersonProfile: React.FC<TradespersonProfileProps> = ({ curren
                       </p>
                     )}
                   </div>
-                ))}
-             </div>
-           )}
-        </div>
-      )}
-
-      {activeTab === 'calendar' && (
-        <div className="bg-white p-12 rounded-[3.5rem] border border-stone-200 shadow-brickie animate-fade-in">
-           <div className="flex justify-between items-center mb-10">
-              <h2 className="text-3xl font-display font-black text-stone-900 uppercase tracking-tighter">Availability & Schedule</h2>
-              <div className="text-[10px] font-black text-stone-300 uppercase tracking-widest">{scheduledJobs.length} projects scheduled</div>
-           </div>
-
-           {scheduledJobs.length === 0 ? (
-             <div className="py-20 text-center space-y-4">
-                <div className="text-4xl">📅</div>
-                <p className="text-stone-300 font-black uppercase tracking-widest text-sm">No scheduled projects yet.</p>
-             </div>
-           ) : (
-             <div className="space-y-6">
-                {scheduledJobs.map(job => (
-                  <Link key={job.id} to={`/jobs/${job.id}`} className="group block p-8 bg-stone-50 border border-stone-100 rounded-[2.5rem] hover:bg-salmon/5 hover:border-salmon transition-all">
-                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                        <div className="flex gap-6 items-center">
-                           <div className="w-20 h-20 bg-white rounded-2xl flex flex-col items-center justify-center border border-stone-100 shadow-sm group-hover:border-salmon transition-all">
-                              <span className="text-[10px] font-black text-stone-300 uppercase group-hover:text-salmon">{new Date(job.scheduledDate!).toLocaleDateString([], { month: 'short' })}</span>
-                              <span className="text-3xl font-display font-black text-stone-900 group-hover:text-salmon">{new Date(job.scheduledDate!).getDate()}</span>
-                           </div>
-                           <div>
-                              <span className="text-[9px] font-black text-salmon uppercase tracking-widest">{job.category} Project</span>
-                              <h4 className="text-xl font-display font-black text-stone-900 uppercase tracking-tight">{job.title}</h4>
-                              <p className="text-xs text-stone-400 font-bold uppercase tracking-widest mt-1">
-                                🕒 {new Date(job.scheduledDate!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {job.postcode}
-                              </p>
-                           </div>
-                        </div>
-                        <span className="text-[10px] font-black text-salmon uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">View Details &rarr;</span>
-                     </div>
-                  </Link>
                 ))}
              </div>
            )}

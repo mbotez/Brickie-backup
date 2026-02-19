@@ -23,7 +23,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
     phone: '',
     town: '',
     basePostcode: '',
-    skills: {} as Record<string, string>,
+    skills: {} as Record<string, string>, // trade -> years
     companiesHouseLink: '',
     street: '',
     radius: 3
@@ -79,6 +79,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
     });
   };
 
+  const handleYearsChange = (trade: string, years: string) => {
+    setSignupData(prev => ({
+      ...prev,
+      skills: { ...prev.skills, [trade]: years }
+    }));
+  };
+
   const isStep1Valid = !!(
     signupData.firstName && 
     signupData.lastName && 
@@ -87,7 +94,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
     signupData.password && 
     signupData.password === signupData.confirmPassword
   );
-  const isStep2Valid = Object.keys(signupData.skills).length > 0;
+  // Fixed: Cast years to string to allow .trim() as TS may infer unknown in some environments
+  const isStep2Valid = Object.keys(signupData.skills).length > 0 && 
+                       Object.values(signupData.skills).every(years => (years as string).trim() !== '');
+                       
   const isStep3Valid = !!(
     signupData.street && 
     signupData.town && 
@@ -98,6 +108,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
   const handleFinalSignup = async () => {
     if (!isStep3Valid) return;
     setIsSubmitting(true);
+    
+    // Transform skills into "Trade (X years)" strings
+    const formattedSkills = Object.entries(signupData.skills).map(
+      ([trade, years]) => `${trade} (${years} ${Number(years) === 1 ? 'year' : 'years'})`
+    );
+
     try {
       const result = await onSignup({
         name: `${signupData.firstName} ${signupData.lastName}`,
@@ -106,7 +122,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
         phoneNumber: signupData.phone,
         postcode: signupData.basePostcode,
         tradeType: Object.keys(signupData.skills)[0] || 'General Tradesperson',
-        skills: Object.keys(signupData.skills),
+        skills: formattedSkills,
         radius: signupData.radius,
         location: signupData.town || 'London',
         companiesHouseLink: signupData.companiesHouseLink,
@@ -126,8 +142,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
 
   return (
     <div className="relative animate-fade-in">
-      {/* Background with requested URL and 50% opacity. 
-          Removed the thick cream gradient to ensure the image is visible. */}
+      {/* Background with requested URL and 50% opacity. */}
       <div 
         className="absolute inset-0 -z-10 bg-cover bg-center rounded-[3rem] overflow-hidden"
         style={{ 
@@ -202,13 +217,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
         </div>
 
         {!user && (
-          <div className="bg-white/90 backdrop-blur-sm text-stone-900 rounded-[3rem] border border-white/50 p-10 md:p-16 shadow-brickie animate-fade-in-up max-w-6xl mx-auto w-full">
+          <div className="bg-white/90 backdrop-blur-sm text-stone-900 rounded-[3rem] border border-white/50 p-10 md:p-16 shadow-brickie animate-fade-in-up max-w-6xl mx-auto w-full text-center md:text-left">
             <div className="flex flex-col md:flex-row justify-between items-center gap-10">
               <div className="flex-1">
                 <h2 className="text-xl md:text-2xl font-display font-black tracking-tight uppercase leading-none mb-4 text-stone-900">Apply to join our curated network.</h2>
-                <p className="text-stone-500 text-lg font-medium italic">
-                  Gain access to premium London projects and end-to-end management tools.
-                </p>
               </div>
               <button 
                 onClick={() => { setShowSignup(true); setSignupStep(1); }}
@@ -269,17 +281,36 @@ export const Dashboard: React.FC<DashboardProps> = ({ user, jobs, onSignup }) =>
 
               {signupStep === 2 && (
                 <div className="space-y-4 animate-fade-in">
-                  <p className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-6 italic">Select your primary services.</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {trades.map(trade => (
-                      <button 
-                        key={trade} 
-                        onClick={() => handleSkillToggle(trade)}
-                        className={`p-4 rounded-xl border text-left transition-all ${signupData.skills[trade] !== undefined ? 'bg-salmon text-white border-salmon shadow-md' : 'bg-stone-50 text-stone-800 border-stone-100 hover:border-stone-200'}`}
-                      >
-                        <span className="text-[10px] font-black uppercase tracking-widest">{trade}</span>
-                      </button>
-                    ))}
+                  <p className="text-xs font-bold text-stone-400 uppercase tracking-widest mb-6 italic">Select your primary services and experience.</p>
+                  <div className="grid grid-cols-1 gap-4">
+                    {trades.map(trade => {
+                      const isSelected = signupData.skills[trade] !== undefined;
+                      return (
+                        <div key={trade} className={`p-6 rounded-[2rem] border transition-all ${isSelected ? 'bg-white border-salmon shadow-lg' : 'bg-stone-50 text-stone-800 border-stone-100 hover:border-stone-200'}`}>
+                           <div className="flex justify-between items-center mb-4">
+                             <span className={`text-[11px] font-black uppercase tracking-widest ${isSelected ? 'text-salmon' : 'text-stone-500'}`}>{trade}</span>
+                             <button 
+                                onClick={() => handleSkillToggle(trade)}
+                                className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${isSelected ? 'bg-salmon text-white' : 'bg-stone-200 text-stone-500'}`}
+                             >
+                               {isSelected ? 'Selected' : 'Select Trade'}
+                             </button>
+                           </div>
+                           {isSelected && (
+                             <div className="animate-fade-in pt-4 border-t border-stone-100">
+                               <label className="text-[9px] font-black text-stone-400 uppercase tracking-widest block mb-2">Years of Experience</label>
+                               <input 
+                                 type="number" 
+                                 placeholder="e.g. 5" 
+                                 className="w-full bg-stone-50 border border-stone-200 rounded-xl px-4 py-3 text-sm font-medium outline-none focus:border-salmon"
+                                 value={signupData.skills[trade]}
+                                 onChange={e => handleYearsChange(trade, e.target.value)}
+                               />
+                             </div>
+                           )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

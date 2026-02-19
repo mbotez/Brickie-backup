@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Layout } from './components/Layout';
@@ -99,7 +98,7 @@ export default function App() {
           .map(m => ({
             ...m,
             senderId: m.sender_id,
-            recipientId: m.recipient_id,
+            recipientId: m.recipientId,
             timestamp: Number(m.timestamp)
           }))
       }));
@@ -161,9 +160,7 @@ export default function App() {
   const handleLogin = useCallback((email: string, password: string): { user?: User; error?: string } => {
     const user = users.find(u => u.email?.toLowerCase() === email.toLowerCase() && u.password === password);
     if (user) {
-      if (user.role === UserRole.TRADESPERSON && !user.isVerified) {
-        return { error: "Pending profile verification" };
-      }
+      // Logic modified to allow login even if unverified, restricted view handled in Jobs component
       setCurrentUser(user);
       return { user };
     }
@@ -250,6 +247,7 @@ export default function App() {
           id: m.id,
           job_id: updatedJob.id,
           sender_id: m.senderId,
+          // Fixed: changed m.recipient_id to m.recipientId to match the Message interface
           recipient_id: m.recipientId,
           text: m.text,
           timestamp: m.timestamp
@@ -427,7 +425,7 @@ export default function App() {
       <Layout currentUser={currentUser} users={users} onSwitchUser={handleSwitchUser} onSignup={handleSignup} onLogin={handleLogin}>
         <Routes>
           <Route path="/" element={<Dashboard user={currentUser} jobs={jobs} onSignup={handleSignup} />} />
-          <Route path="/directory" element={<Directory users={users} currentUser={currentUser} />} />
+          <Route path="/directory" element={<Directory users={users} jobs={jobs} currentUser={currentUser} />} />
           <Route path="/jobs" element={<Jobs currentUser={currentUser} users={users} jobs={jobs} addJob={handleAddJob} updateJob={handleUpdateJob} deleteJob={handleDeleteJob} addReview={handleAddReview} addFinancialRecord={handleAddFinancialRecord} addSupportTicket={handleAddSupportTicket} onSignup={handleSignup} onLogin={handleLogin} viewMode="my-projects" />} />
           <Route path="/browse" element={<Jobs currentUser={currentUser} users={users} jobs={jobs} addJob={handleAddJob} updateJob={handleUpdateJob} deleteJob={handleDeleteJob} addReview={handleAddReview} addFinancialRecord={handleAddFinancialRecord} addSupportTicket={handleAddSupportTicket} onSignup={handleSignup} onLogin={handleLogin} viewMode="browse" />} />
           <Route path="/jobs/:id" element={<Jobs currentUser={currentUser} users={users} jobs={jobs} addJob={handleAddJob} updateJob={handleUpdateJob} deleteJob={handleDeleteJob} addReview={handleAddReview} addFinancialRecord={handleAddFinancialRecord} addSupportTicket={handleAddSupportTicket} onSignup={handleSignup} onLogin={handleLogin} viewMode="my-projects" />} />

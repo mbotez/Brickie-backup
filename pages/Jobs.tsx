@@ -47,8 +47,10 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [wizardLoginError, setWizardLoginError] = useState<string | null>(null);
 
   const isTradesperson = currentUser?.role === UserRole.TRADESPERSON;
+  const isUnverifiedTradesperson = isTradesperson && !currentUser?.isVerified;
 
   const browseJobs = useMemo(() => {
     return jobs.filter(j => !j.assignedTradespersonId && (j.status === JobStatus.OPEN || j.status === JobStatus.QUOTED));
@@ -133,6 +135,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     setConfirmPassword('');
     setLoginEmail('');
     setLoginPassword('');
+    setWizardLoginError(null);
   };
 
   const resetForm = () => {
@@ -145,6 +148,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     setSelectedPhotos(null);
     setGuestAccountNudge(false);
     setPendingJob(null);
+    setWizardLoginError(null);
     navigate('/jobs');
   };
 
@@ -160,9 +164,13 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
 
   const handleWizardLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    setWizardLoginError(null);
     const result = onLogin(loginEmail, loginPassword);
-    if (result.user) handleFinalSubmit(result.user.id);
-    else alert(result.error || "Login failed.");
+    if (result.user) {
+      handleFinalSubmit(result.user.id);
+    } else {
+      setWizardLoginError('Either e-mail or password incorrect');
+    }
   };
 
   const handleSignupAndPost = async () => {
@@ -293,6 +301,24 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
     setAnswers({ ...answers, "Painting Location": updated });
   };
 
+  // Restrict access to Browse Jobs for unverified tradespeople
+  if (viewMode === 'browse' && isUnverifiedTradesperson && !selectedJobId) {
+    return (
+      <div className="max-w-4xl mx-auto py-20 px-4 animate-fade-in">
+        <div className="bg-white p-12 md:p-20 rounded-[3.5rem] border border-stone-200 shadow-brickie text-center">
+          <div className="w-24 h-24 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center text-4xl mx-auto mb-8 shadow-sm">⏳</div>
+          <h2 className="text-3xl font-display font-black text-stone-900 uppercase tracking-tighter mb-4">Verification Pending</h2>
+          <p className="text-stone-500 font-medium italic text-lg leading-relaxed max-w-md mx-auto">
+            Your profile is pending verification. You will be able to see the jobs after it's been completed.
+          </p>
+          <div className="mt-12 pt-10 border-t border-stone-50">
+             <Link to="/settings" className="text-[10px] font-black text-salmon uppercase tracking-widest hover:underline">Complete your account settings &rarr;</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-[1400px] mx-auto pb-20 px-4">
       {!selectedJobId && (
@@ -399,7 +425,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
                   {ongoingHomeownerJobs.map(job => (
                     <Link to={`/jobs/${job.id}`} key={job.id} className="bg-white rounded-[2.5rem] p-10 border border-stone-100 shadow-sm hover:shadow-xl transition-all">
                       <h3 className="font-display font-bold text-stone-900 text-xl uppercase tracking-tight">{job.title}</h3>
-                      <p className="text-stone-500 text-xs italic line-clamp-2 mt-4">{job.description}</p>
+                      <p className="text-stone-50 text-xs italic line-clamp-2 mt-4">{job.description}</p>
                       {renderJobCardDetails(job)}
                     </Link>
                   ))}
@@ -417,7 +443,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
                   {completedHomeownerJobs.map(job => (
                     <Link key={job.id} to={`/jobs/${job.id}`} className="bg-stone-50 rounded-[2.5rem] p-10 border border-stone-100 shadow-sm hover:opacity-100 transition-all">
                       <h3 className="font-display font-bold text-stone-900 text-xl uppercase tracking-tight">{job.title}</h3>
-                      <p className="text-stone-500 text-xs italic line-clamp-2 mt-4">{job.description}</p>
+                      <p className="text-stone-50 text-xs italic line-clamp-2 mt-4">{job.description}</p>
                       {renderJobCardDetails(job)}
                     </Link>
                   ))}
@@ -486,7 +512,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
                           className={`p-4 rounded-xl border text-center transition-all ${urgency === u ? 'bg-stone-900 text-white border-stone-900 shadow-md' : 'bg-stone-50 text-stone-800 border-stone-100 hover:border-salmon-200'}`}
                         >
                           <span className="text-[10px] font-black uppercase tracking-widest">
-                            {u === 'SOON' ? 'Soon (next couple of weeks)' : u}
+                            {u === 'SOON' ? 'Next two weeks' : u}
                           </span>
                         </button>
                       ))}
@@ -510,7 +536,7 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
                   <div className="space-y-4">
                     <label className={labelClass}>Where do you need painting?</label>
                     <div className="flex gap-4">
-                      {['Inside', 'Outside', 'Both'].map(loc => (
+                      {['Inside', 'Outside'].map(loc => (
                         <label key={loc} className="flex items-center gap-2 cursor-pointer p-4 bg-stone-50 rounded-xl border border-stone-100 flex-1 hover:border-salmon transition-colors">
                           <input 
                             type="checkbox" 
@@ -638,13 +664,13 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
                   <div className="p-6 bg-salmon/5 border border-salmon/10 rounded-2xl mb-8">
                      <div className="flex gap-4 items-center">
                         <button 
-                          onClick={() => setIsLoginModeInWizard(false)}
+                          onClick={() => { setIsLoginModeInWizard(false); setWizardLoginError(null); }}
                           className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${!isLoginModeInWizard ? 'bg-white text-salmon shadow-sm' : 'text-stone-400'}`}
                         >
                           I'm New
                         </button>
                         <button 
-                          onClick={() => setIsLoginModeInWizard(true)}
+                          onClick={() => { setIsLoginModeInWizard(true); setWizardLoginError(null); }}
                           className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${isLoginModeInWizard ? 'bg-white text-salmon shadow-sm' : 'text-stone-400'}`}
                         >
                           I Have an Account
@@ -654,6 +680,11 @@ export const Jobs: React.FC<JobsProps> = ({ currentUser, users, jobs, addJob, up
 
                   {isLoginModeInWizard ? (
                     <form onSubmit={handleWizardLogin} className="space-y-6">
+                      {wizardLoginError && (
+                        <div className="p-4 bg-rose-50 border border-rose-100 text-rose-600 text-xs font-bold rounded-xl animate-fade-in">
+                          {wizardLoginError}
+                        </div>
+                      )}
                       <div className="space-y-1">
                         <label className={labelClass}>Email</label>
                         <input type="email" required className={inputClass} value={loginEmail} onChange={e => setLoginEmail(e.target.value)} />
